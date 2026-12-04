@@ -24,12 +24,21 @@ alwaysApply: true
   UI:  open <http://localhost:8080/route>, <clicks to try> → expect <what appears>
        Screenshot: .harness/screenshots/<screen>.png   (only if docs/SCREENS.md exists)
   (or "None — covered by automated tests" if nothing changed that a person can see or call)
+
+  Run /clear before the next step? <Yes|No> — <one-line reason>
   ```
 
   For "What to test yourself", list only what a person should try by hand: new or changed endpoints
   (one happy-path call and one error call each, runnable as written against `docker compose up`,
   including how to get a token if auth is needed), visible UI changes, and anything you could not
   verify automatically. Keep it short; don't repeat what the tests already prove.
+
+  For "Run /clear before the next step?": say **Yes** when this step is finished and everything the next step
+  needs is in files (code, docs/PLAN.md, docs/DECISIONS.md, SCREENS.md). A fresh context then starts the next
+  step cleanly and costs fewer tokens. Say **No** when the next step depends on something that lives only in this
+  chat (an unanswered question, a half-done fix, a decision not yet written down), and name it. Before you say
+  Yes, write anything the next step needs into the right file. This is advice only: the human may not clear.
+  If they continue without clearing, carry on normally and do not ask again.
 
   Do not start the next step until the human says it is committed or tells you to continue.
 - Never declare a task done without running the checks and showing the result.

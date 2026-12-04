@@ -96,7 +96,8 @@ Routes never contain SQL. Repos never know about HTTP.
 - [ ] No secrets, no TODOs that hide missing behaviour.
 - [ ] Not committed by you: reply with the "Ready to commit" block from `harness/rules/00-core.md`, with a
       suggested message `feat(<module>): ...` / `fix(...)` / `docs: ...`. The block includes "What to test yourself":
-      exact API calls with expected results and any UI steps, or "None". The human reviews, tests and commits.
+      exact API calls with expected results and any UI steps, or "None", and whether to run /clear before the
+      next step (advice only). The human reviews, tests and commits.
 - [ ] Before a release only: `make fresh-clone` passes.
 
 ## Non-negotiables

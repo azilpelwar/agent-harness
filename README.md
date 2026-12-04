@@ -72,8 +72,9 @@ If SPEC.md asks for a UI, `/ui-slice <screen>` runs after the API slices each sc
 
 The agent never runs `git add`, `git commit` or `git push`: `.claude/settings.json` denies them, and the core rule
 tells it to stop after each step. Every command ends with a **Ready to commit** block (what changed, check results,
-a suggested commit message) and a **What to test yourself** list: exact `curl` calls with the expected status and
-body, UI steps if there is a frontend, or "None". Review the diff, try those, commit it yourself, then tell the agent to continue.
+a suggested commit message), a **What to test yourself** list: exact `curl` calls with the expected status and
+body, UI steps if there is a frontend, or "None", and a **Run /clear before the next step?** Yes/No with a reason (advice; you can ignore it).
+Review the diff, try those, commit it yourself, then tell the agent to continue.
 `/ship` asks you to commit and push before its fresh-clone proof, which only sees committed code.
 
 ## UI layer (switched on by the spec)

@@ -2,6 +2,8 @@
 
 ## [0.5.0] — 2026-12-04
 ### Added
+- The "Ready to commit" block ends with "Run /clear before the next step? Yes/No" and a reason (advice only;
+  Yes only when everything the next step needs is written to files).
 - Optional UI layer, switched on by the spec (no install flag). `/spec-to-plan` decides from SPEC.md whether there
   is a UI, logs it in DECISIONS.md and, if so, writes `docs/SCREENS.md`; that file turns on everything below.
 - `/scaffold` creates `web/` (React 19 + Vite + TypeScript + Tailwind + TanStack Query) with a typed API client,
