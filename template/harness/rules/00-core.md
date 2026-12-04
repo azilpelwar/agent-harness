@@ -17,7 +17,19 @@ alwaysApply: true
   Changed: <one line per file or area>
   Checks: make check green (<test count> tests)
   Suggested message: <type(scope): summary>
+
+  What to test yourself:
+  API: <exact command, e.g. curl -s -X POST localhost:3000/... -H 'content-type: application/json' -d '{...}'>
+       → expect <status> and <key fields of the body>
+  UI:  open <http://localhost:8080/route>, <clicks to try> → expect <what appears>
+       Screenshot: .harness/screenshots/<screen>.png   (only if docs/SCREENS.md exists)
+  (or "None — covered by automated tests" if nothing changed that a person can see or call)
   ```
+
+  For "What to test yourself", list only what a person should try by hand: new or changed endpoints
+  (one happy-path call and one error call each, runnable as written against `docker compose up`,
+  including how to get a token if auth is needed), visible UI changes, and anything you could not
+  verify automatically. Keep it short; don't repeat what the tests already prove.
 
   Do not start the next step until the human says it is committed or tells you to continue.
 - Never declare a task done without running the checks and showing the result.

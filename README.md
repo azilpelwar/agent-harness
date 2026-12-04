@@ -52,12 +52,15 @@ SPEC.md ─► /spec-to-plan ─► /scaffold ─► /slice auth ─► /slice <
                        /ship ◄─ /docs ◄─ /load-test ◄─ /security-review ◄─────┘
 ```
 
+If SPEC.md asks for a UI, `/ui-slice <screen>` runs after the API slices each screen depends on (see below).
+
 | Command | Output |
 |---|---|
 | `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists, `docs/DECISIONS.md` |
 | `/scaffold` | Fastify + Postgres skeleton, auto-migrations, `/health`, Docker Compose, test setup. Written live, not copied |
 | `/slice <name>` | One slice, tests first, reviewed by the `reviewer` subagent, ending in "Ready to commit" |
 | `/change-request <text>` | Impact analysis, additive migration, tests, docs and changelog as one change, ready to commit |
+| `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
 | `/security-review` | Attacker-style tests: ID tampering, mass assignment, injection, auth |
 | `/load-test` | k6 run with a contention scenario plus a data-integrity SQL check |
@@ -69,12 +72,33 @@ SPEC.md ─► /spec-to-plan ─► /scaffold ─► /slice auth ─► /slice <
 
 The agent never runs `git add`, `git commit` or `git push`: `.claude/settings.json` denies them, and the core rule
 tells it to stop after each step. Every command ends with a **Ready to commit** block (what changed, check results,
-a suggested commit message). Review the diff, commit it yourself, then tell the agent to continue.
+a suggested commit message) and a **What to test yourself** list: exact `curl` calls with the expected status and
+body, UI steps if there is a frontend, or "None". Review the diff, try those, commit it yourself, then tell the agent to continue.
 `/ship` asks you to commit and push before its fresh-clone proof, which only sees committed code.
+
+## UI layer (switched on by the spec)
+
+There is no install flag. `/spec-to-plan` reads SPEC.md and decides whether the project has a UI (screens, pages,
+a web app). It records the decision in `docs/DECISIONS.md`, and only if the answer is yes it writes
+`docs/SCREENS.md` (screens, routes, API calls, states). That file switches the UI layer on:
+
+| Piece | API-only spec | Spec with a UI |
+|---|---|---|
+| `/spec-to-plan` | API.md, PLAN.md | + SCREENS.md, UI slices in PLAN.md |
+| `/scaffold` | API + Postgres | + `web/` (React, Vite, Tailwind), nginx container on :8080 proxying `/api` |
+| Build | `/slice` | `/slice` for the API, then `/ui-slice <screen>` |
+| `make check` / Stop hook | lint, typecheck, tests | + web lint, typecheck, component tests, Playwright e2e + axe (`SKIP_E2E=1` to skip) |
+| Review / security / docs | API checks | + UI states, XSS, accessibility, screenshots in README |
+| Fresh-clone proof | `/health` | + UI on :8080 and its `/api` proxy |
+| "What to test yourself" | curl calls | + URL, clicks, expected result and a screenshot path |
+
+Rules for UI work are in `harness/rules/ui.md`; the frontend stack is the "Frontend profile" in AGENTS.md.
+Playwright needs its browser once per machine: `npx --prefix web playwright install chromium`.
 
 ## Default profile
 
 Node 22 + TypeScript · Fastify 5 · zod · PostgreSQL 16 (`pg`, raw parameterized SQL) · Vitest · k6 · Docker Compose.
+UI (only when the spec has one): React 19 · Vite · TanStack Query · Tailwind · Vitest + Testing Library · Playwright + axe · nginx.
 
 ## Adapting it to your project
 
@@ -87,7 +111,7 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 | App type | Change | Feedback loop to add to `make check` |
 |---|---|---|
 | REST / GraphQL API | Stack table only | Already included: tests, k6, fresh clone |
-| Full-stack web app | Add a `ui.md` rule (components, accessibility, loading/error states); scaffold the frontend | Playwright end-to-end tests |
+| Full-stack web app | Built in: put the screens in SPEC.md and the UI layer switches on (see "UI layer") | Already included: component tests, Playwright e2e, axe |
 | Mobile app | Replace `api-contract.md` with screen and navigation rules | Simulator build + unit tests |
 | CLI or library | Drop Docker and load test; add a public-API stability rule | Golden-output tests, type export check |
 | LLM / agent feature | Add an `evals.md` rule: every prompt change ships with eval cases | Eval script with pass thresholds |

@@ -1,5 +1,5 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
-.PHONY: up down logs db test lint typecheck check load fresh-clone sanitize
+.PHONY: up down logs db test lint typecheck check e2e load fresh-clone sanitize
 
 BASE_URL ?= http://host.docker.internal:3000
 
@@ -26,6 +26,10 @@ typecheck:
 
 check: db      ## lint + typecheck + tests — the definition of done
 	./scripts/check.sh
+
+e2e: db       ## UI only: Playwright end-to-end + axe (starts API and web dev servers itself)
+	@[ -f web/package.json ] || { echo "No web/ — this project has no UI."; exit 0; }
+	npm --prefix web run e2e
 
 load:          ## k6 load test against a running app (make up first)
 	docker run --rm -i -e BASE_URL=$(BASE_URL) grafana/k6 run - < load/smoke.js

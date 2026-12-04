@@ -7,7 +7,7 @@ Read this file fully before writing code. Rules in `harness/rules/` add detail p
 
 Build what `SPEC.md` describes so that it:
 1. Matches the spec's contract **exactly** (routes, methods, status codes, field names, error shapes).
-2. Starts from a fresh clone with **only** `docker compose up`.
+2. Starts from a fresh clone with **only** `docker compose up` (API, and the web UI if the spec has one).
 3. Holds up against malicious input and concurrent load.
 4. Is documented well enough that a new developer understands it without reading code.
 
@@ -50,6 +50,27 @@ load/               # k6 scripts
 docs/               # API.md, ARCHITECTURE.md, DECISIONS.md, PLAN.md
 ```
 
+## Frontend profile (only if `docs/SCREENS.md` exists)
+
+`/spec-to-plan` creates `docs/SCREENS.md` only when SPEC.md asks for a UI. Without it, ignore this section and `web/`.
+
+| Concern | Choice |
+|---|---|
+| App | React 19 + Vite + TypeScript (strict), in `web/` as its own npm package |
+| Routing / data | React Router · TanStack Query · zod for form validation |
+| Styling | Tailwind CSS |
+| Tests | Vitest + Testing Library (components) · Playwright + `@axe-core/playwright` (end-to-end, accessibility) |
+| Serving | `nginx:alpine` container on port 8080; `/api/*` proxied to the API, so no CORS |
+
+```
+web/
+  src/api/          # client.ts (the only fetch), types.ts (copied from docs/API.md)
+  src/pages/        # one per screen in docs/SCREENS.md, with <Screen>.test.tsx beside it
+  src/components/   src/hooks/   router.tsx   main.tsx
+  e2e/              # <screen>.spec.ts — Playwright against the real API
+  Dockerfile  nginx.conf  vite.config.ts  playwright.config.ts
+```
+
 Layering: `routes` (HTTP + schemas) → `service` (business rules, transactions) → `repo` (SQL only).
 Routes never contain SQL. Repos never know about HTTP.
 
@@ -64,15 +85,18 @@ Routes never contain SQL. Repos never know about HTTP.
 | All checks | `make check` |
 | Load test | `make load` |
 | Fresh-clone proof | `make fresh-clone` |
+| UI only: dev server / e2e | `npm --prefix web run dev` (http://localhost:5173) / `make e2e` |
 
 ## Definition of done (every slice, every change)
 
-- [ ] `make check` passes (lint + typecheck + tests).
+- [ ] `make check` passes (lint + typecheck + tests; plus web lint, typecheck, component and e2e tests if `web/` exists).
+- [ ] UI only: changed screens handle loading / empty / error / success, pass axe, and have a screenshot.
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.
 - [ ] `docs/API.md` matches the code. `CHANGELOG.md` updated if behaviour changed.
 - [ ] No secrets, no TODOs that hide missing behaviour.
 - [ ] Not committed by you: reply with the "Ready to commit" block from `harness/rules/00-core.md`, with a
-      suggested message `feat(<module>): ...` / `fix(...)` / `docs: ...`. The human reviews and commits.
+      suggested message `feat(<module>): ...` / `fix(...)` / `docs: ...`. The block includes "What to test yourself":
+      exact API calls with expected results and any UI steps, or "None". The human reviews, tests and commits.
 - [ ] Before a release only: `make fresh-clone` passes.
 
 ## Non-negotiables
@@ -101,11 +125,12 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/correctness.md` | Writes, transactions, migrations, anything shared under concurrency |
 | `harness/rules/testing.md` | Writing or fixing tests |
 | `harness/rules/docs.md` | README, docs/, CHANGELOG |
+| `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
 
 ## Workflows
 
 Step-by-step workflows live in `.claude/commands/<name>.md`:
-`spec-to-plan` → `scaffold` → `slice <name>` (repeat) → `change-request` (when a new requirement arrives)
+`spec-to-plan` → `scaffold` → `slice <name>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
 → `edge-cases` → `security-review` → `load-test` → `docs` → `ship`. Plus `intervention` to log human step-ins.
 
 - Claude Code: run them as slash commands (`/slice auth`).

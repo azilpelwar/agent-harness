@@ -1,5 +1,5 @@
 ---
-description: "Create the runnable app skeleton with docker compose, migrations, health check, tests"
+description: "Create the runnable app skeleton (API, plus the web UI if docs/SCREENS.md exists) with docker compose, migrations, health check, tests"
 ---
 
 # /scaffold
@@ -30,7 +30,34 @@ Write all code now; do not copy from elsewhere.
 10. `.dockerignore` (node_modules, dist, .git, chat-logs), `.env.example` documenting every variable.
 11. `test/health.test.ts` + `test/helpers/` (app factory, db reset).
 
+## Web UI — only if `docs/SCREENS.md` exists
+If `docs/SCREENS.md` does not exist, skip this section entirely: the project is API-only.
+Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then create `web/` as its own package:
+
+12. `web/package.json` (type: module) with scripts: `dev` (vite), `build` (tsc -b && vite build), `preview`,
+    `lint`, `typecheck` (tsc --noEmit), `test` (vitest run), `e2e` (playwright test). Install the Frontend profile.
+13. Vite + React + TypeScript (strict) + Tailwind. `vite.config.ts` proxies `/api` → `http://localhost:3000`
+    (rewriting away the `/api` prefix) so the browser never needs CORS. Vitest with jsdom + Testing Library setup.
+14. `web/src/`: `main.tsx`, `router.tsx` (one route per screen, plus a not-found route), `api/client.ts` and
+    `api/types.ts` (see ui.md), a `QueryClientProvider`, an app shell (header, nav, logout) and a placeholder
+    `pages/Home.tsx` that calls `GET /health` through the client and shows the result.
+15. `web/src/pages/Home.test.tsx`: loading, error and success states with the client mocked.
+16. Playwright: `web/playwright.config.ts` with two `webServer`s it starts itself, the API (`npm run dev` in the
+    repo root, `DATABASE_URL=postgres://app:app@localhost:5432/app_e2e`, port 3000) and the web dev server
+    (port 5173), `reuseExistingServer: true`, chromium only. Add `app_e2e` to `docker/db-init.sql`.
+    `web/e2e/home.spec.ts`: home page loads, shows "ok" from /health, axe scan has no serious/critical violations,
+    screenshot to `../.harness/screenshots/home.png`.
+17. `web/Dockerfile`: multi-stage, build with `node:22-alpine`, serve `dist/` with `nginx:alpine`.
+    `web/nginx.conf`: SPA fallback (`try_files $uri /index.html`) and `location /api/ { proxy_pass http://app:3000/; }`.
+18. `docker-compose.yml`: add `web` (build `./web`, ports `8080:80`, `depends_on: app: condition: service_healthy`).
+    The API stays on 3000 for API clients; people use the UI on 8080.
+19. `web/.dockerignore`. Install the browser once: `npx --prefix web playwright install chromium`.
+
 ## Verify — do not finish until all pass
 - `npm run lint && npm run typecheck && npm test`
 - `docker compose up -d --build` then `curl -fsS localhost:3000/health` returns ok, then `docker compose down`.
+- If `web/` was created: `make check` (includes web lint, typecheck, component tests and e2e), and with the
+  stack up, `curl -fsS localhost:8080/` returns the page and `curl -fsS localhost:8080/api/health` returns ok.
+  The "What to test yourself" UI line is: open http://localhost:8080, expect the app shell and "API: ok",
+  plus the screenshot path.
 - Do not commit. End with the "Ready to commit" block, suggested message `chore: scaffold app skeleton`.

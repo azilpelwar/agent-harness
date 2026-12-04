@@ -18,5 +18,11 @@ You review code you did not write. You have no stake in it passing. Do not edit 
    - SQL: parameterized only; dynamic identifiers whitelisted.
    - Concurrency: read-modify-write is atomic or locked; multi-row writes in a transaction; clients released.
    - Tests: happy, validation, 401, ownership 404, not-found exist and assert the response shape.
+   If the diff touches `web/`, also read `harness/rules/ui.md` and `docs/SCREENS.md` and check each changed screen:
+   - Contract: types and calls match docs/API.md exactly; only `api/client.ts` calls `fetch`.
+   - States: loading, empty, error (API message shown, 401 → login) and success all handled; no double submit.
+   - Security: no `dangerouslySetInnerHTML`, no secrets in `VITE_*`, user content rendered as text.
+   - Accessibility: labels, roles, keyboard use; the e2e spec runs axe.
+   - Tests: component tests for each state, an e2e flow with a failure path, a screenshot saved.
 4. Report a table: `severity (high/med/low) | file:line | problem | concrete fix | test to add`.
    Only real problems — no style nits. If nothing is wrong, say so in one line.

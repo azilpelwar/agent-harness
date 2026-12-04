@@ -1,7 +1,22 @@
 # Changelog (harness)
 
+## [0.5.0] — 2026-12-04
+### Added
+- Optional UI layer, switched on by the spec (no install flag). `/spec-to-plan` decides from SPEC.md whether there
+  is a UI, logs it in DECISIONS.md and, if so, writes `docs/SCREENS.md`; that file turns on everything below.
+- `/scaffold` creates `web/` (React 19 + Vite + TypeScript + Tailwind + TanStack Query) with a typed API client,
+  component tests, Playwright e2e with axe, and an nginx container on :8080 that proxies `/api` to the API.
+- `/ui-slice <screen>` command and `harness/rules/ui.md` (states, forms, security, accessibility, tests, screenshots).
+- AGENTS.md "Frontend profile"; `make e2e`.
+### Changed
+- `make check` and the Stop hook also run the web checks when `web/` exists (`SKIP_E2E=1` skips e2e).
+- `reviewer`, `/security-review` and `/docs` cover the UI; the fresh-clone proof checks the UI and its proxy.
+- "What to test yourself" gives the UI URL, clicks, expected result and a screenshot path.
+
 ## [0.4.0] — 2026-12-04
 ### Changed
+- The "Ready to commit" block also lists "What to test yourself": exact API calls with expected status/body,
+  UI steps if there is a frontend, or "None".
 - The agent no longer commits. `git add`, `git commit` and `git push` are denied in `.claude/settings.json`,
   and every command ends with a "Ready to commit" block (changes, check results, suggested message) for the human to
   review and commit. Defined once in `harness/rules/00-core.md`; AGENTS.md definition of done updated to match.
