@@ -21,4 +21,4 @@ Act as an attacker reviewing this API (assume real users will probe it). Start b
    as a name and sees it shown as text), no secrets in `web/dist` (`grep -rIiE "secret|password" web/dist`),
    401 logs the user out, `npm --prefix web audit --omit=dev`.
 4. Fix every finding, keep the tests in `test/security.test.ts`. `make check` green.
-5. Add a "Security" section to docs/ARCHITECTURE.md listing the protections. Do not commit: end with the "Ready to commit" block, suggested message `fix(security): ...`.
+5. Add a "Security" section to docs/ARCHITECTURE.md listing the protections. Do not commit. Review flag: 🔴 REVIEW CAREFULLY (the route table, every finding and its fix, anything left unfixed or accepted). End with the "Ready to commit" block, suggested message `fix(security): ...`. `/redteam` then attacks the running app from outside.

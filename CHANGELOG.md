@@ -1,5 +1,21 @@
 # Changelog (harness)
 
+## [0.6.0] — 2026-12-04
+### Added
+- `/redteam`: black-box attack on the running app (spec conformance from SPEC.md lines, security, concurrency,
+  idempotency, TTL edges, change-request regressions, fresh boot, short load). Writes `redteam/` and `docs/REDTEAM.md`;
+  `make redteam` reruns it. Runs mid-way and before `/ship` (which now requires it).
+- `docs/harness/FAILURE-DRILL.md`: failure modes, the step that catches each, and the human checks that matter most.
+- Review flags: every step's reply starts with 🔴 REVIEW CAREFULLY / 🟡 SPOT-CHECK / 🟢 GLANCE AND APPROVE, naming
+  exactly what to check. Each command has a default level.
+- Spec prompt-injection guard: `harness/rules/spec-safety.md` (always loaded) and `scripts/spec-scan.sh`, run by
+  `/spec-to-plan` and `/change-request`, which report "Suspicious spec content".
+- `test/human/` for the human's own tests; edits to it are denied in settings.
+- `/spec-to-plan` writes a trap list in PLAN.md; `/change-request` adds an old-data test.
+### Changed
+- `make check` fails on `.only` / `.skip`. The reviewer compares against SPEC.md itself and flags drift
+  (out-of-scope edits, weakened tests).
+
 ## [0.5.0] — 2026-12-04
 ### Added
 - The "Ready to commit" block ends with "Run /clear before the next step? Yes/No" and a reason (advice only;

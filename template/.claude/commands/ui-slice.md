@@ -25,7 +25,7 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    Do not weaken tests to pass.
 6. Run the `reviewer` subagent on this diff. Fix what it finds and add a test for each fix.
 7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md).
-8. Do not commit. Reply: screen done, test counts (component + e2e), axe result, anything deferred, then the
+8. Do not commit. Start the reply with the review flag: 🟡 SPOT-CHECK (the screenshot, one error state, the axe result), or 🔴 if the screen handles payment, auth or anything irreversible. Then reply: screen done, test counts (component + e2e), axe result, anything deferred, then the
    "Ready to commit" block with suggested message `feat(web): <screen> screen`. Its UI section gives the URL
    (`http://localhost:8080/<route>` after `docker compose up`), the clicks to try, what should appear, and the
    screenshot path.

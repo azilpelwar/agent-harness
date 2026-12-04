@@ -17,6 +17,7 @@ Write for a reviewer who has 5 minutes and has never seen the code.
   (validation → auth → handler → error handler), data model (Mermaid erDiagram), how concurrency/security are handled.
 - `docs/SCREENS.md` (UI projects only): screens, routes, API calls, states. Kept in sync with `web/`.
   README Quick start then also gives the UI URL and shows screenshots from `docs/screenshots/`.
+- `docs/REDTEAM.md`: the latest `/redteam` report (probe, expected with SPEC line, before, after, accepted risks, load numbers).
 - `docs/DECISIONS.md`: numbered entries — `## D-003 Money stored as integer cents` · Context · Decision · Trade-off.
   Every spec ambiguity you resolved goes here.
 - `CHANGELOG.md`: Keep a Changelog format. Every change request (CR-n) gets its own entry: what changed,

@@ -29,5 +29,10 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
 - Assert on the contract, not on internals. Don't mock the DB.
 - A failing test is information: fix the code, not the test — unless the test contradicts SPEC.md.
 
+## The human's tests
+- `test/human/` holds tests the human wrote. Never edit or delete them (settings deny it). If one fails, the code is
+  wrong or the spec reading is: fix the code, or stop and ask.
+- `make check` fails on `.only` / `.skip` anywhere in tests.
+
 ## Speed
 - Whole suite should run in < 30s. If slower, find the slow setup, don't skip tests.

@@ -20,4 +20,4 @@ Append to `docs/harness/INTERVENTIONS.md`:
 ```
 
 Fill it from the recent conversation, ask the human only for what you can't infer, keep it under 8 lines.
-Do NOT change the harness files now — just log. Do not commit: end with the "Ready to commit" block, suggested message `chore: log intervention`.
+Do NOT change the harness files now — just log. Do not commit. Review flag: 🟢 GLANCE AND APPROVE. End with the "Ready to commit" block, suggested message `chore: log intervention`.

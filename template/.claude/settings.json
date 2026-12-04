@@ -25,7 +25,9 @@
       "Bash(./scripts/fresh-clone-check.sh:*)",
       "Bash(./scripts/sanitize-logs.sh:*)",
       "Bash(./scripts/export-claude-logs.sh:*)",
-      "Bash(./scripts/export-codex-logs.sh:*)"
+      "Bash(./scripts/export-codex-logs.sh:*)",
+      "Bash(./scripts/spec-scan.sh:*)",
+      "Bash(./redteam/run.sh:*)"
     ],
     "deny": [
       "Bash(git commit:*)",
@@ -33,7 +35,8 @@
       "Bash(git add:*)",
       "Bash(git reset --hard:*)",
       "Read(./.env)",
-      "Read(./.harness/private-words.txt)"
+      "Read(./.harness/private-words.txt)",
+      "Edit(./test/human/**)"
     ]
   },
   "hooks": {

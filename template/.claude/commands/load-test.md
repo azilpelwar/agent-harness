@@ -13,4 +13,4 @@ description: "Adapt and run the k6 load test, verify data integrity, fix bottlen
    no duplicates). Put the query in `load/verify.sql`.
 5. If anything fails: check missing indexes (`EXPLAIN ANALYZE`), pool exhaustion (leaked clients, pool size),
    N+1 queries, missing locks. Fix, rerun, compare.
-6. Record results (before/after numbers) in docs/ARCHITECTURE.md "Performance" section. Do not commit: end with the "Ready to commit" block, suggested message `perf: ...`.
+6. Record results (before/after numbers) in docs/ARCHITECTURE.md "Performance" section. Do not commit. Review flag: 🟡 SPOT-CHECK (p95, error rate, the `load/verify.sql` invariants and their result). End with the "Ready to commit" block, suggested message `perf: ...`.

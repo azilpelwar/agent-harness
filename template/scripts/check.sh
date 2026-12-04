@@ -4,6 +4,10 @@
 set -euo pipefail
 echo "▶ lint";      npm run -s lint
 echo "▶ typecheck"; npm run -s typecheck
+echo "▶ no focused or skipped tests"
+if grep -rnE "\b(it|test|describe)\.(only|skip)\(|\bx(it|describe)\(" test web/src web/e2e 2>/dev/null; then
+  echo "❌ remove .only/.skip above (a skipped test hides a failure)"; exit 1
+fi
 echo "▶ tests";     npm test --silent
 if [ -f web/package.json ]; then
   echo "▶ web lint";      npm --prefix web run -s lint

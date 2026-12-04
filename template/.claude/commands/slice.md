@@ -18,5 +18,7 @@ Build ONE slice from docs/PLAN.md, tests first.
 6. Run the `reviewer` subagent on this slice's diff, then self-review against `harness/rules/security.md` and `harness/rules/correctness.md`: ownership in every query? transactions? input limits?
    Fix anything missing and add a test for it.
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md.
-8. Do not commit. Reply: endpoints done, test count, anything deferred, then the "Ready to commit" block
+8. Do not commit. Start the reply with the review flag: 🔴 if the slice touches auth, money/stock/seats/holds,
+   concurrency or expiry (name the queries, locks, limits and status codes to check against SPEC.md), otherwise 🟡
+   (name the 2–3 things to spot-check). Then reply: endpoints done, test count, anything deferred, then the "Ready to commit" block
    with suggested message `feat(<module>): <summary>`.

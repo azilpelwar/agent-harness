@@ -60,4 +60,5 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
   stack up, `curl -fsS localhost:8080/` returns the page and `curl -fsS localhost:8080/api/health` returns ok.
   The "What to test yourself" UI line is: open http://localhost:8080, expect the app shell and "API: ok",
   plus the screenshot path.
-- Do not commit. End with the "Ready to commit" block, suggested message `chore: scaffold app skeleton`.
+- Do not commit. Review flag: 🟢 GLANCE AND APPROVE (only `docker-compose.yml` ports/env and `.env.example` deserve a look).
+  End with the "Ready to commit" block, suggested message `chore: scaffold app skeleton`.

@@ -18,6 +18,10 @@ You review code you did not write. You have no stake in it passing. Do not edit 
    - SQL: parameterized only; dynamic identifiers whitelisted.
    - Concurrency: read-modify-write is atomic or locked; multi-row writes in a transaction; clients released.
    - Tests: happy, validation, 401, ownership 404, not-found exist and assert the response shape.
+   - Spec: compare against SPEC.md itself, not only docs/API.md. A status code, limit or unit that differs from
+     the spec text is high severity even if all tests pass.
+   - Drift: files changed outside this step's scope; tests deleted or loosened (fewer assertions, wider expected
+     values), `.skip`/`.only`; any change under `test/human/`, `harness/`, `.claude/` or `scripts/` → high severity.
    If the diff touches `web/`, also read `harness/rules/ui.md` and `docs/SCREENS.md` and check each changed screen:
    - Contract: types and calls match docs/API.md exactly; only `api/client.ts` calls `fetch`.
    - States: loading, empty, error (API message shown, 401 → login) and success all handled; no double submit.

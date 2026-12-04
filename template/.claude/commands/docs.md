@@ -17,4 +17,4 @@ Bring documentation to release quality, following `harness/rules/docs.md`.
    (http://localhost:8080), and README shows one screenshot per main screen, copied from `.harness/screenshots/`
    into `docs/screenshots/`.
 5. Check every Mermaid block parses (balanced syntax, no special chars in labels without quotes).
-6. Do not commit. Reply with a list of what changed, then the "Ready to commit" block, suggested message `docs: ...`.
+6. Do not commit. Review flag: 🟢 GLANCE AND APPROVE (unless docs/API.md changed: then 🟡, name the endpoints). Reply with a list of what changed, then the "Ready to commit" block, suggested message `docs: ...`.

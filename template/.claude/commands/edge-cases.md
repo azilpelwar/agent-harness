@@ -18,4 +18,4 @@ For each endpoint, list cases not yet covered by tests, then write the tests and
 - Dates: invalid formats, timezones, start > end.
 - Contract: response has every field the spec lists, no extra internal fields (password_hash, user_id if hidden).
 
-Reply with a table: case → was it broken? → fixed? Then `make check`. Do not commit: end with the "Ready to commit" block, suggested message `test: edge cases for <module>`.
+Reply with a table: case → was it broken? → fixed? Then `make check`. Do not commit. Review flag: 🟡 SPOT-CHECK (any case where you chose the expected behaviour yourself, with the SPEC line). End with the "Ready to commit" block, suggested message `test: edge cases for <module>`.
