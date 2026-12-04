@@ -2,6 +2,8 @@
 
 ## [0.6.0] — 2026-12-04
 ### Added
+- "What to test yourself" gives copy-paste curl sequences: `BASE` with the real port, numbered setup steps that
+  capture `$TOKEN` / ids with `jq`, full headers and bodies, expected status and fields, rerun-safe data. The agent runs them first.
 - `/redteam`: black-box attack on the running app (spec conformance from SPEC.md lines, security, concurrency,
   idempotency, TTL edges, change-request regressions, fresh boot, short load). Writes `redteam/` and `docs/REDTEAM.md`;
   `make redteam` reruns it. Runs mid-way and before `/ship` (which now requires it).

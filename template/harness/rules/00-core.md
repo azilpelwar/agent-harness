@@ -26,8 +26,21 @@ alwaysApply: true
   Suggested message: <type(scope): summary>
 
   What to test yourself:
-  API: <exact command, e.g. curl -s -X POST localhost:3000/... -H 'content-type: application/json' -d '{...}'>
-       → expect <status> and <key fields of the body>
+  API (paste each numbered block into a terminal, in order):
+    Setup
+    0. docker compose up -d --build        (skip if the app is already running)
+       export BASE=http://localhost:<API port from docker-compose.yml>
+    1. <what it does, e.g. "Register a user and save its token in $TOKEN">
+       TOKEN=$(curl -s -X POST "$BASE/<register-or-login-path>" -H 'content-type: application/json' \
+         -d '{"email":"tester-'"$RANDOM"'@example.com","password":"Passw0rd!", ...}' | jq -r '.<token field>')
+       echo "$TOKEN"                       → expect a long string, not "null"
+    2. <e.g. "Create an event and save its id in $EVENT_ID">  (same pattern, jq -r '.id')
+    Try it
+    3. <what this checks>
+       curl -s -w '\nHTTP %{http_code}\n' -X POST "$BASE/<path>" \
+         -H 'content-type: application/json' -H "authorization: Bearer $TOKEN" -d '{...}'
+       → expect HTTP <status>, body has <key fields and values>
+    4. <an error case, e.g. same call without the token>  → expect HTTP 401, "code":"<ERROR_CODE>"
   UI:  open <http://localhost:8080/route>, <clicks to try> → expect <what appears>
        Screenshot: .harness/screenshots/<screen>.png   (only if docs/SCREENS.md exists)
   (or "None — covered by automated tests" if nothing changed that a person can see or call)
@@ -36,9 +49,20 @@ alwaysApply: true
   ```
 
   For "What to test yourself", list only what a person should try by hand: new or changed endpoints
-  (one happy-path call and one error call each, runnable as written against `docker compose up`,
-  including how to get a token if auth is needed), visible UI changes, and anything you could not
-  verify automatically. Keep it short; don't repeat what the tests already prove.
+  (one happy-path call and one error call each), visible UI changes, and anything you could not verify
+  automatically. Keep it short; don't repeat what the tests already prove. The API commands must be copy-paste
+  runnable with no editing:
+  - Step 0 sets `BASE` to the full URL with the real port (read it from docker-compose.yml or SPEC.md).
+  - Anything the test needs first (a user, a JWT, an event, a hold) is a numbered **Setup** step with its own curl,
+    and its one-line purpose. Capture ids and tokens into shell variables with `jq -r` (jq ships with macOS)
+    and `echo` them so the human sees they are set. Later commands use `$TOKEN`, `$EVENT_ID`, and so on.
+    If a value can't be captured automatically, say "copy the `id` from the response and run `export EVENT_ID=...`".
+  - Every command is complete: method, full URL, `content-type` and `authorization` headers, JSON body.
+    Use `-w '\nHTTP %{http_code}\n'` so the status is printed. Quote so it works in zsh and bash.
+  - Make reruns safe: unique emails or names per run (`$RANDOM`), so a second run doesn't hit 409.
+  - After each command write `→ expect HTTP <status>` and the key body fields and values.
+  - Run the whole sequence yourself against the running app before replying. Show only commands you ran and
+    that gave the expected result; if one could not be run, say which and why.
 
   For "Run /clear before the next step?": say **Yes** when this step is finished and everything the next step
   needs is in files (code, docs/PLAN.md, docs/DECISIONS.md, SCREENS.md). A fresh context then starts the next
