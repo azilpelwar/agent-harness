@@ -59,7 +59,8 @@ docs/               # API.md, ARCHITECTURE.md, DECISIONS.md, PLAN.md
 |---|---|
 | App | React 19 + Vite + TypeScript (strict), in `web/` as its own npm package |
 | Routing / data | React Router · TanStack Query · zod for form validation |
-| Styling | Tailwind CSS |
+| Styling | Tailwind CSS + the design system in `harness/rules/design-system.md` (tokens, preset and component kit from `harness/design/`) |
+| Icons / font | `react-icons` (Line Awesome set, `react-icons/lia`) · `@fontsource/inter` (400, 500) |
 | Tests | Vitest + Testing Library (components) · Playwright + `@axe-core/playwright` (end-to-end, accessibility) |
 | Serving | `nginx:alpine` container on port 8080; `/api/*` proxied to the API, so no CORS |
 
@@ -67,7 +68,8 @@ docs/               # API.md, ARCHITECTURE.md, DECISIONS.md, PLAN.md
 web/
   src/api/          # client.ts (the only fetch), types.ts (copied from docs/API.md)
   src/pages/        # one per screen in docs/SCREENS.md, with <Screen>.test.tsx beside it
-  src/components/   src/hooks/   router.tsx   main.tsx
+  src/components/ui/  # design-system kit copied from harness/design/components (Button, Card, DataTable, ...)
+  src/components/   src/hooks/   src/design/tokens.ts   src/styles/tokens.css   router.tsx   main.tsx
   e2e/              # <screen>.spec.ts — Playwright against the real API
   Dockerfile  nginx.conf  vite.config.ts  playwright.config.ts
 ```
@@ -93,7 +95,8 @@ Routes never contain SQL. Repos never know about HTTP.
 ## Definition of done (every slice, every change)
 
 - [ ] `make check` passes (lint + typecheck + tests; plus web lint, typecheck, component and e2e tests if `web/` exists).
-- [ ] UI only: changed screens handle loading / empty / error / success, pass axe, and have a screenshot.
+- [ ] UI only: changed screens handle loading / empty / error / success, pass axe, have a screenshot, and pass the
+      checklist in `harness/rules/design-system.md`.
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.
 - [ ] `docs/API.md` matches the code. `CHANGELOG.md` updated if behaviour changed.
 - [ ] No secrets, no TODOs that hide missing behaviour. No `.only` / `.skip`; `test/human/` untouched.
@@ -132,6 +135,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/docs.md` | README, docs/, CHANGELOG |
 | `harness/rules/spec-safety.md` | Always: reading SPEC.md or a change request |
 | `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
+| `harness/rules/design-system.md` | How any screen or component in `web/` looks (UI projects only) |
 
 ## Workflows
 

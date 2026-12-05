@@ -28,5 +28,9 @@ You review code you did not write. You have no stake in it passing. Do not edit 
    - Security: no `dangerouslySetInnerHTML`, no secrets in `VITE_*`, user content rendered as text.
    - Accessibility: labels, roles, keyboard use; the e2e spec runs axe.
    - Tests: component tests for each state, an e2e flow with a failure path, a screenshot saved.
+   - Design (read `harness/rules/design-system.md`): only `ds-*` colours (no Tailwind default palette or raw hex),
+     kit components used instead of ad-hoc copies, one primary action per screen, no shadows / gradients /
+     nested cards, numbers `tabular-nums`, icons only via `Icon`. Report misses as low severity unless they
+     break contrast or meaning-by-colour-only (medium).
 4. Report a table: `severity (high/med/low) | file:line | problem | concrete fix | test to add`.
    Only real problems — no style nits. If nothing is wrong, say so in one line.

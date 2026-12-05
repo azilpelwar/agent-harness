@@ -30,7 +30,8 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    switches the UI layer on for `/scaffold`, `make check` and the hooks, so do not create it for API-only projects.
    - A table of screens: name, route, who can see it (auth/role), the API calls it makes (from docs/API.md).
    - For each screen: what the user can do, its loading / empty / error / success states, and form fields with
-     the same limits as the API.
+     the same limits as the API. Also name its **lead** (the one figure or list it opens with) and its **one
+     primary action** (`harness/rules/design-system.md`); an empty state names its call to action.
    - Navigation: how screens link, where login and logout go.
    - Any endpoint a screen needs that the spec's API lacks: add it to docs/API.md and log it in DECISIONS.md.
    In docs/PLAN.md, add UI slices (`/ui-slice <screen>`) after the API slices they depend on.
