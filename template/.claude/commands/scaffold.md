@@ -5,12 +5,13 @@ description: "Create the runnable app skeleton (API, plus the web UI if docs/SCR
 # /scaffold
 
 Create the runnable skeleton described in AGENTS.md. No business endpoints yet — only `GET /health`.
-Write all code now; do not copy from elsewhere.
+Write all code now; do not copy from elsewhere (except the design-system files from `harness/design/`, step 13).
 
 ## Create
 1. `package.json` (type: module) with scripts: `dev`, `build` (tsc), `start` (node dist/server.js),
    `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), `format`. Install the stack from AGENTS.md.
-2. `tsconfig.json` (strict, NodeNext, outDir dist), ESLint flat config, Prettier config, `vitest.config.ts`
+2. `tsconfig.json` (strict, NodeNext, outDir dist), ESLint flat config (ignores `web/` and `harness/`, which are
+   not part of the API build), Prettier config, `vitest.config.ts`
    (globalSetup runs migrations on `app_test`, `fileParallelism: false`).
 3. `src/config.ts` — zod-parsed env with defaults: `PORT=3000`, `DATABASE_URL=postgres://app:app@db:5432/app`,
    `JWT_SECRET=dev-only-change-me`, `DB_POOL_MAX=20`, `LOG_LEVEL=info`, `RATE_LIMIT_MAX=300`.
@@ -36,11 +37,21 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 
 12. `web/package.json` (type: module) with scripts: `dev` (vite), `build` (tsc -b && vite build), `preview`,
     `lint`, `typecheck` (tsc --noEmit), `test` (vitest run), `e2e` (playwright test). Install the Frontend profile.
-13. Vite + React + TypeScript (strict) + Tailwind. `vite.config.ts` proxies `/api` → `http://localhost:3000`
-    (rewriting away the `/api` prefix) so the browser never needs CORS. Vitest with jsdom + Testing Library setup.
+13. Vite + React + TypeScript (strict) + Tailwind (with `@tailwindcss/forms`). `vite.config.ts` proxies `/api` →
+    `http://localhost:3000` (rewriting away the `/api` prefix) so the browser never needs CORS, and maps the
+    `@/` alias to `src/`. Vitest with jsdom + Testing Library setup.
+    **Design system** (read `harness/rules/design-system.md`): copy, do not rewrite,
+    `harness/design/tokens.css` → `web/src/styles/tokens.css`, `harness/design/tailwind.preset.cjs` →
+    `web/tailwind.preset.cjs`, `harness/design/tokens.ts` → `web/src/design/tokens.ts`,
+    `harness/design/components/*` → `web/src/components/ui/`. `web/tailwind.config.cjs` uses the preset;
+    `web/src/index.css` starts with `@import './styles/tokens.css';` then the three `@tailwind` directives.
+    `main.tsx` imports `@fontsource/inter/400.css`, `@fontsource/inter/500.css` and `./index.css`.
+    `web/index.html` gets the no-flash theme script from the rule's "App shell" section.
 14. `web/src/`: `main.tsx`, `router.tsx` (one route per screen, plus a not-found route), `api/client.ts` and
-    `api/types.ts` (see ui.md), a `QueryClientProvider`, an app shell (header, nav, logout) and a placeholder
-    `pages/Home.tsx` that calls `GET /health` through the client and shows the result.
+    `api/types.ts` (see ui.md), a `QueryClientProvider`, the app shell built from the kit's `AppShell` (brand
+    with the app's name from SPEC.md, nav from docs/SCREENS.md, logout as a ghost button), and a placeholder
+    `pages/Home.tsx` in a `PageShell` that calls `GET /health` through the client and shows the result with
+    the kit's loading, error and success patterns.
 15. `web/src/pages/Home.test.tsx`: loading, error and success states with the client mocked.
 16. Playwright: `web/playwright.config.ts` with two `webServer`s it starts itself, the API (`npm run dev` in the
     repo root, `DATABASE_URL=postgres://app:app@localhost:5432/app_e2e`, port 3000) and the web dev server
@@ -59,6 +70,6 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 - If `web/` was created: `make check` (includes web lint, typecheck, component tests and e2e), and with the
   stack up, `curl -fsS localhost:8080/` returns the page and `curl -fsS localhost:8080/api/health` returns ok.
   The "What to test yourself" UI line is: open http://localhost:8080, expect the app shell and "API: ok",
-  plus the screenshot path.
+  toggle the theme (light/dark both readable, no flash on reload), plus the screenshot path.
 - Do not commit. Review flag: 🟢 GLANCE AND APPROVE (only `docker-compose.yml` ports/env and `.env.example` deserve a look).
   End with the "Ready to commit" block, suggested message `chore: scaffold app skeleton`.

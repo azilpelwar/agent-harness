@@ -8,7 +8,8 @@ alwaysApply: false
 
 **This rule applies only when `docs/SCREENS.md` exists.** That file is created by `/spec-to-plan` when SPEC.md asks
 for a user interface, and it is what switches the UI layer on everywhere else (scaffold, checks, hooks).
-API-only projects ignore this file.
+API-only projects ignore this file. How screens look (tokens, layout, components, state patterns) is in
+`harness/rules/design-system.md`.
 
 ## Source of truth
 - SPEC.md says what users can do. `docs/SCREENS.md` lists the screens, their routes, the API calls each one makes,
@@ -19,7 +20,8 @@ API-only projects ignore this file.
 - `src/api/client.ts`: one typed `fetch` wrapper. Base path `/api` (proxied to the API in dev and in Docker).
   Parses the API's error shape into a typed `ApiError`. Attaches the auth token. No other file calls `fetch`.
 - `src/api/types.ts`: request and response types copied exactly from `docs/API.md` (same field names).
-- `src/pages/<Screen>.tsx` one per screen in SCREENS.md; `src/components/` for shared pieces;
+- `src/pages/<Screen>.tsx` one per screen in SCREENS.md; `src/components/ui/` is the design-system kit,
+  `src/components/` for other shared pieces;
   `src/hooks/` for TanStack Query hooks (`useEvents()`, `useCreateHold()`), one per API call.
 - Routes in one place (`src/router.tsx`), matching the routes in SCREENS.md.
 

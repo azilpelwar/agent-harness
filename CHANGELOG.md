@@ -1,5 +1,19 @@
 # Changelog (harness)
 
+## [0.7.0] — 2026-12-05
+### Added
+- Design system for UI projects: `harness/rules/design-system.md` (colour roles, type scale, spacing, layout,
+  shape, app shell, components, state patterns, motion, per-screen checklist) and `harness/design/` with
+  `tokens.css` (light/dark CSS variables, all text pairs WCAG AA), `tailwind.preset.cjs` (`ds-*` classes, no
+  shadows), `tokens.ts` (chart palette, theme helpers) and a typed component kit in `components/`.
+- Frontend profile adds `react-icons` (Line Awesome) and `@fontsource/inter`.
+### Changed
+- `/scaffold` copies the tokens, preset and kit into `web/`, builds the app shell from `AppShell`, adds the
+  no-flash theme script, and keeps `web/` and `harness/` out of the root ESLint run.
+- `/ui-slice` builds screens from the kit and walks the design checklist; its 🟡 flag and reply include it.
+- `/spec-to-plan` names each screen's lead element and single primary action in SCREENS.md.
+- `reviewer` checks UI diffs against the design system.
+
 ## [0.6.0] — 2026-12-04
 ### Added
 - "What to test yourself" gives copy-paste curl sequences: `BASE` with the real port, numbered setup steps that

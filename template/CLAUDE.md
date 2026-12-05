@@ -15,6 +15,7 @@ along with all harness rules so they're always in context.
 @harness/rules/docs.md
 @harness/rules/spec-safety.md
 @harness/rules/ui.md
+@harness/rules/design-system.md
 
 ## Claude Code specifics
 

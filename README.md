@@ -116,7 +116,7 @@ a web app). It records the decision in `docs/DECISIONS.md`, and only if the answ
 | Piece | API-only spec | Spec with a UI |
 |---|---|---|
 | `/spec-to-plan` | API.md, PLAN.md | + SCREENS.md, UI slices in PLAN.md |
-| `/scaffold` | API + Postgres | + `web/` (React, Vite, Tailwind), nginx container on :8080 proxying `/api` |
+| `/scaffold` | API + Postgres | + `web/` (React, Vite, Tailwind, design-system tokens and component kit), nginx container on :8080 proxying `/api` |
 | Build | `/slice` | `/slice` for the API, then `/ui-slice <screen>` |
 | `make check` / Stop hook | lint, typecheck, tests | + web lint, typecheck, component tests, Playwright e2e + axe (`SKIP_E2E=1` to skip) |
 | Review / security / docs | API checks | + UI states, XSS, accessibility, screenshots in README |
@@ -124,12 +124,21 @@ a web app). It records the decision in `docs/DECISIONS.md`, and only if the answ
 | "What to test yourself" | curl calls | + URL, clicks, expected result and a screenshot path |
 
 Rules for UI work are in `harness/rules/ui.md`; the frontend stack is the "Frontend profile" in AGENTS.md.
+
+**Look and feel.** Every generated UI uses one design system, so screens built in separate slices look like one
+product: quiet surfaces, one blue accent, monochrome elsewhere, hairline borders instead of shadows, Inter 400/500,
+light and dark themes. `harness/rules/design-system.md` holds the rules (colour roles, type scale, spacing, layout,
+components, how the loading / empty / error / success states look, and a per-screen checklist). `harness/design/`
+holds the files `/scaffold` copies into `web/`: `tokens.css` (CSS variables), `tailwind.preset.cjs` (`ds-*`
+classes), `tokens.ts` (chart palette, theme helpers) and a typed component kit (`AppShell`, `PageShell`, `Button`,
+`Card`, `StatCard`, `DataTable`, `Input`, `Dialog`, `Alert`, `EmptyState`, skeletons, `StatusDot`, `Icon`, ...).
+To restyle every future project, change those files; to restyle one project, edit its `web/` copies.
 Playwright needs its browser once per machine: `npx --prefix web playwright install chromium`.
 
 ## Default profile
 
 Node 22 + TypeScript · Fastify 5 · zod · PostgreSQL 16 (`pg`, raw parameterized SQL) · Vitest · k6 · Docker Compose.
-UI (only when the spec has one): React 19 · Vite · TanStack Query · Tailwind · Vitest + Testing Library · Playwright + axe · nginx.
+UI (only when the spec has one): React 19 · Vite · TanStack Query · Tailwind + design-system kit · Line Awesome icons · Inter · Vitest + Testing Library · Playwright + axe · nginx.
 
 ## Adapting it to your project
 
