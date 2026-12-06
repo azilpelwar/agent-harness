@@ -1,8 +1,8 @@
 ---
-description: "Attacker-style review with tests: ID tampering, mass assignment, injection, auth"
+description: "Attacker-style review with tests: ID tampering, mass assignment, injection, auth, feature-specific attacks"
 ---
 
-# /security-review
+# /security-audit
 
 Act as an attacker reviewing this API (assume real users will probe it). Start by running the `reviewer` subagent for an independent first pass. Use `harness/rules/security.md` as the checklist.
 
@@ -14,6 +14,9 @@ Act as an attacker reviewing this API (assume real users will probe it). Start b
    - Bad input: huge strings, negative numbers, wrong types, invalid UUIDs, malformed JSON, empty body → 400, never 500.
    - Auth: missing token, garbage token, token signed with another secret, expired token → 401.
    - Injection: `' OR 1=1 --` in every string field and query param → treated as data.
+2b. Feature-specific attacks: for each feature SPEC.md has (outbound URLs, signed webhooks, CSV export/import,
+   file upload, user-presented tokens), write the tests listed in the "Feature-specific attacks" section of
+   `harness/rules/security.md`. Add a test that the app's log output contains none of the secrets a request sent.
 3. Check: no stack traces in 500 responses, pino redaction works, no secrets in repo
    (`git grep -nIiE "secret|password|api[_-]?key"` and review), `npm audit --omit=dev`.
    If `web/` exists, also check the UI against the Security section of `harness/rules/ui.md`: no

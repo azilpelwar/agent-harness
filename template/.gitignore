@@ -9,3 +9,9 @@ coverage/
 .claude/settings.local.json
 playwright-report/
 test-results/
+
+# Raw agent transcripts (SessionEnd hook backup). Never published: /release commits the sanitized .md exports.
+chat-logs/raw/
+
+# Load-bench scratch (fixture may hold short-lived tokens); load/results/ is kept
+load/.bench/

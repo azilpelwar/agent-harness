@@ -9,6 +9,10 @@ Arguments: $ARGUMENTS
 
 The human had to step in manually. Record it so the harness can be improved later.
 
+**Wrong command?** If the arguments are a requirement rather than a description of a step-in (an addendum or spec
+file, "add …", "must …", new endpoints or rules), do nothing else: say it looks like a change request and that
+`/change-request` is the command for it. Do not read code or start building.
+
 Append to `docs/harness/INTERVENTIONS.md`:
 
 ```

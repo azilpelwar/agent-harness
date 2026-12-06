@@ -1,19 +1,23 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
+# Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
 .PHONY: up down logs db test lint typecheck check e2e redteam load fresh-clone sanitize
 
-BASE_URL ?= http://host.docker.internal:3000
+# Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
+# containers. docker-compose.dev.yml only publishes Postgres on 127.0.0.1:DB_DEV_PORT for tests. A fresh clone
+# (`docker compose up`, `make fresh-clone`) uses the base file alone.
+COMPOSE := docker compose -f docker-compose.yml $(if $(wildcard docker-compose.dev.yml),-f docker-compose.dev.yml)
 
-up:            ## start app + db (what a fresh clone runs)
-	docker compose up --build
+up:            ## start app + db (dev: base + dev override)
+	$(COMPOSE) up --build
 
 down:          ## stop and remove volumes
-	docker compose down -v
+	$(COMPOSE) down -v
 
 logs:
-	docker compose logs -f app
+	$(COMPOSE) logs -f app
 
-db:            ## start only Postgres (for local tests)
-	docker compose up -d db
+db:            ## start only Postgres, published on 127.0.0.1:DB_DEV_PORT for local tests
+	$(COMPOSE) up -d --wait db
 
 test: db
 	npm test
@@ -35,10 +39,10 @@ redteam:       ## black-box attacks on the running app (written by /redteam; mak
 	@[ -x redteam/run.sh ] || { echo "No redteam/run.sh yet: run /redteam in Claude Code first."; exit 1; }
 	./redteam/run.sh
 
-load:          ## k6 load test against a running app (make up first)
-	docker run --rm -i -e BASE_URL=$(BASE_URL) grafana/k6 run - < load/smoke.js
+load:          ## k6 benchmark on an isolated, freshly seeded stack (own compose project + volume); see load/bench.sh
+	./load/bench.sh
 
-fresh-clone:   ## prove a fresh clone starts with only `docker compose up`
+fresh-clone:   ## prove a fresh clone starts with only `docker compose up`, within BOOT_TIMEOUT
 	./scripts/fresh-clone-check.sh
 
 sanitize:      ## redact secrets/private paths from chat-logs/ before pushing

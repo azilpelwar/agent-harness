@@ -27,7 +27,8 @@
       "Bash(./scripts/export-claude-logs.sh:*)",
       "Bash(./scripts/export-codex-logs.sh:*)",
       "Bash(./scripts/spec-scan.sh:*)",
-      "Bash(./redteam/run.sh:*)"
+      "Bash(./redteam/run.sh:*)",
+      "Bash(./load/bench.sh:*)"
     ],
     "deny": [
       "Bash(git commit:*)",
@@ -47,6 +48,17 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh",
             "timeout": 180
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/save-chat.sh",
+            "timeout": 30
           }
         ]
       }

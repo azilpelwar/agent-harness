@@ -1,5 +1,47 @@
 # Changelog (harness)
 
+## [0.8.0] — 2026-12-06
+### Added
+- `/slice` parallel fan-out: the slice is split into tasks with disjoint files (migration, tests, module code, API
+  docs). Wave 1 writes the migration and tests; the main agent applies the migration, confirms the tests fail for
+  the right reason and snapshots them to `.harness/`. Wave 2 writes the module. A mandatory validation gate reads
+  every subagent diff, checks spec lines and the planned test list, shared helpers and error codes, locking and
+  tenant filters, and diffs the tests against the snapshot (no deleted, skipped or loosened tests), then prints a
+  Validation table. Only the main agent runs tests, migrations and the DB. AGENTS.md lists the "Shared files" the
+  main agent keeps.
+- `/change-request` splits a CR into `CR-n.k` items, maps each to built and unbuilt slices, writes a
+  `## CR integration` schedule in `docs/PLAN.md` (retrofit now, merged into future slices with `[CR-n.k]` lines, new
+  slices) with a checklist naming a test per item, and stops for review before code. `--plan-only CR-n` re-plans.
+- `/release` step 0 fails while any CR checklist item is open; step 5b asks to log unrecorded interventions.
+- SessionEnd hook `.claude/hooks/save-chat.sh`: backs up each transcript and its subagent transcripts to the
+  gitignored `chat-logs/raw/` at every session end, including `/clear`.
+- `harness.env` + `scripts/harness-env.sh`: one runtime profile (`APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`,
+  `BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`) set by `/spec-to-plan` and read by every script.
+- `docker-compose.dev.yml` (created by `/scaffold`) publishes Postgres on `127.0.0.1:$DB_DEV_PORT` for tests; the base
+  compose file has no DB host port. The Makefile always uses both files locally, so targets never recreate each
+  other's containers.
+- `load/bench.sh` + `load/docker-compose.bench.yml`: `make load` runs on an isolated stack (own Compose project and
+  volume, loopback port), seeds through `load/seed.mjs` if present, runs a pinned k6 image, fails if any
+  `load/verify.sql` query returns a row, and writes `load/results/`. `smoke.js` writes a JSON summary.
+- `harness/rules/security.md` "Feature-specific attacks": SSRF (every redirect hop, IPv6 and alternate IP
+  spellings, DNS rebinding, test-only allowlist), signed webhooks, CSV formula injection, imports, upload magic bytes
+  and polyglots, log redaction scan, user-presented tokens. `/security-audit` tests them; `/redteam` probes them and
+  scans the app's logs.
+- `harness/rules/correctness.md` "Timers are configuration": every spec duration is an env var, so red-team and e2e
+  runs use short values; sweepers can be disabled and the request path never depends on them.
+### Changed
+- `/ship` renamed `/release`, and `/security-review` renamed `/security-audit`: Claude Code built-ins with those
+  names shadow project commands, so the project versions never ran.
+- `make fresh-clone` times from `docker compose up --build` (build included) against `BOOT_TIMEOUT`, prints build
+  and start-to-healthy times, and only passes on HTTP 200 + JSON + the exact `HEALTH_BODY`. Port and route come
+  from `harness.env`.
+- `/redteam` reads its target from `harness.env` (no hard-coded port), keeps one probe file per area and runs one
+  area per session once the suite exists, and records the env it started the app with.
+- `scripts/export-claude-logs.sh` exports subagent transcripts too, merges Claude Code's transcript folder with
+  `chat-logs/raw/` (larger copy wins) and never publishes raw `.jsonl` (`--raw` removed). `chat-logs/README.md`
+  describes the real file names.
+- `/slice` builds one slice per run; `/intervention` redirects requirements to `/change-request`.
+
 ## [0.7.0] — 2026-12-05
 ### Added
 - Design system for UI projects: `harness/rules/design-system.md` (colour roles, type scale, spacing, layout,

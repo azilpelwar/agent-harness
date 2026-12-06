@@ -14,6 +14,10 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    forms or anything a person uses in a browser. It does not if SPEC.md says there is no UI, or only describes
    an API. If it is unclear, choose API-only and list "Add a UI?" as an open question.
    Record the choice as a `docs/DECISIONS.md` entry ("UI layer: yes/no") quoting the spec line that decided it.
+1b. **Runtime profile.** Set `harness.env` from SPEC.md: `APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY` (exact JSON the
+   spec gives for the health check), `BOOT_TIMEOUT` (the spec's startup deadline in seconds, else leave 180), and
+   `WEB_PORT` for UI projects. Quote the SPEC.md line for each in docs/DECISIONS.md; keep defaults the spec doesn't
+   state. Every script, `make` target and `/redteam` reads these, so nothing else hard-codes a port or path.
 2. Write `docs/API.md`: every endpoint with method, path, auth, request fields (type, required, constraints),
    success response (status + example JSON), error responses. Use the spec's exact names.
 3. Write the data model at the top of `docs/ARCHITECTURE.md` as a Mermaid `erDiagram`

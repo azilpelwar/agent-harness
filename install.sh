@@ -27,7 +27,7 @@ mkdir -p "$target"
 target="$(cd "$target" && pwd)"
 
 copy "$here/template/." "$target/"
-chmod +x "$target"/scripts/*.sh "$target"/.claude/hooks/*.sh
+chmod +x "$target"/scripts/*.sh "$target"/.claude/hooks/*.sh "$target"/load/*.sh
 
 if [ $cursor -eq 1 ]; then
   mkdir -p "$target/.cursor/rules" "$target/.cursor/commands"
