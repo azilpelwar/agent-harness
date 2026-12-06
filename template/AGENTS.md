@@ -49,7 +49,7 @@ src/
 migrations/         # 001_init.sql, 002_..., additive only
 test/               # <module>.test.ts, helpers/ (app factory, db reset, auth helper)
 load/               # k6 scripts
-docs/               # API.md, ARCHITECTURE.md, DECISIONS.md, PLAN.md
+docs/               # API.md, ARCHITECTURE.md, DECISIONS.md, PLAN.md, SPEC-AUDIT.md
 ```
 
 ## Frontend profile (only if `docs/SCREENS.md` exists)
@@ -97,6 +97,8 @@ Routes never contain SQL. Repos never know about HTTP.
 | Auto mode, headless (rerun to resume) / progress | `make auto` / `make auto-status` |
 | Red team (attack the running app) | `make redteam` |
 | Scan a spec for injected instructions | `./scripts/spec-scan.sh SPEC.md` |
+| Spec vs delivered (coverage, gaps) / release gate | `make spec-audit` / `make spec-audit RELEASE=1` |
+| Project-specific targets | `Makefile.local` (included by the Makefile; not a harness file) |
 | UI only: dev server / e2e | `npm --prefix web run dev` (http://localhost:5173) / `make e2e` |
 
 ## Definition of done (every slice, every change)
@@ -107,12 +109,15 @@ Routes never contain SQL. Repos never know about HTTP.
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.
 - [ ] `docs/API.md` matches the code. `CHANGELOG.md` updated if behaviour changed.
 - [ ] No secrets, no TODOs that hide missing behaviour. No `.only` / `.skip`; `test/human/` untouched.
+- [ ] `docs/SPEC-AUDIT.md` rows for this change are honest: `delivered` only when seen working on real data; every
+      other status is listed under "Not delivered" in the reply.
 - [ ] The reply starts with a review flag (🔴 / 🟡 / 🟢) naming what the human should check.
 - [ ] Not committed by you: reply with the "Ready to commit" block from `harness/rules/00-core.md`, with a
       suggested message `feat(<module>): ...` / `fix(...)` / `docs: ...`. The block includes "What to test yourself":
       copy-paste curl commands (setup steps first: token, ids) with expected results, and any UI steps, or "None", and whether to run /clear before the
       next step (advice only). The human reviews, tests and commits.
-- [ ] Before a release only: `make fresh-clone` passes.
+- [ ] Before a release only: `make fresh-clone` passes, and `/spec-audit` then `make spec-audit RELEASE=1` pass
+      (every spec item delivered on real data, or a gap the human accepted).
 
 ## Non-negotiables
 
@@ -148,13 +153,14 @@ Routes never contain SQL. Repos never know about HTTP.
 ## Workflows
 
 Step-by-step workflows live in `.claude/commands/<name>.md`:
-`spec-to-plan` → `scaffold` → `slice <name>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
-→ `edge-cases` → `security-audit` → `load-test` → `redteam` → `docs` → `release`.
+`spec-to-plan` → `scaffold` → `slice <name>` or `wave <n>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
+→ `edge-cases` → `security-audit` → `load-test` → `redteam` → `spec-audit` → `docs` → `release`.
 Run `redteam` once mid-way too (after the core slices). `docs/harness/FAILURE-DRILL.md` lists what each step guards against. Plus `intervention` to log human step-ins.
 
 - Claude Code: run them as slash commands (`/slice auth`). `/slice` fans independent tasks (migration, tests,
   module code, API docs) out to parallel subagents; only the main agent runs tests, migrations and the DB.
-  One slice per `/slice` run, then commit and `/clear`.
+  One slice per `/slice` run, then commit and `/clear`. `/spec-to-plan` groups independent slices and screens into
+  waves; `/wave <n>` builds one wave in parallel subagents, at most `MAX_PARALLEL` (`harness.env`, default 5) at once.
 - Codex or any agent without these commands: when the human says "run the slice workflow for auth",
   open `.claude/commands/slice.md` and follow it exactly, treating `$ARGUMENTS` as "auth".
 - No stop hook outside Claude Code: run `make check` yourself before saying a task is done.

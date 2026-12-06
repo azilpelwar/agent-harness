@@ -20,8 +20,12 @@ along with all harness rules so they're always in context.
 ## Claude Code specifics
 
 - Workflows are slash commands in `.claude/commands/` (`/spec-to-plan`, `/scaffold`, `/slice <name>`, ...). Prefer them.
+- When docs/PLAN.md's Parallel plan puts several slices or screens in one wave, build them with `/wave <n>`:
+  one subagent per item, never more than `MAX_PARALLEL` (default 5) at once.
 - If `docs/SCREENS.md` exists the project has a web UI in `web/`: build screens with `/ui-slice <screen>`.
 - Run `/redteam` once after the core slices and again before `/release` (see `docs/harness/FAILURE-DRILL.md`).
+- Run `/spec-audit` before `/release`: it checks every spec requirement against the running app on real data.
+  Every reply lists what is not delivered right after the review flag.
 - Use the `reviewer` subagent (`.claude/agents/reviewer.md`) for an independent review after each slice.
 - Never commit or push (`.claude/settings.json` denies it). End each finished step with the "Ready to commit" block.
 - Auto mode (`/autopilot`, or `make auto` headless) is the exception: only when the human starts it, follow

@@ -26,7 +26,9 @@ mark which items are already done, then stop.
    - **New slices** the CR needs: insert them into the slice order by dependency (after what they need, before
      what needs them) and renumber references.
    - **Checklist**: `- [ ] CR-n.k <rule> — slice <name> — test <file>:<test name>` for every item. Ticked only
-     when its test exists and passes. Also update docs/API.md (mark CR changes) and docs/DECISIONS.md
+     when its test exists and passes. Add a `planned` row per item to docs/SPEC-AUDIT.md
+     (`| CR-n.k | docs/CHANGE-REQUESTS.md:<line> | ... |`). If the CR came as its own spec file, add it to
+     `SPEC_FILES` and its id style to `SPEC_ID_PATTERN` in `harness.env`. Also update docs/API.md (mark CR changes) and docs/DECISIONS.md
      (every interpretation).
 4. **Stop for review.** Start the reply with 🔴 REVIEW CAREFULLY: the item list, the built/unbuilt mapping and the
    schedule. Wait for the human's go before writing code. (`--plan-only` ends here.)

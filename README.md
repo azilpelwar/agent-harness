@@ -18,6 +18,7 @@ Whether an agent's output is good depends less on the model than on what surroun
 | **Workflow** | Repeatable steps from spec to release | `.claude/commands/*.md` |
 | **Independent review** | A subagent with fresh context reviews each slice | `.claude/agents/reviewer.md` |
 | **Feedback loops** | Lint, typecheck, tests, load tests, fresh-clone proof, plus a Stop hook that blocks "done" while checks fail | `Makefile`, `scripts/`, `.claude/settings.json` |
+| **Spec vs delivered** | One row per spec requirement with its status on real data; every gap reported first, release blocked until delivered or accepted | `docs/SPEC-AUDIT.md`, `/spec-audit`, `scripts/spec-audit.sh` |
 | **Improvement loop** | Every manual intervention is logged and turned into a harness fix | `/intervention`, `docs/harness/INTERVENTIONS.md` |
 
 The agent should never need a human to check something a script can check.
@@ -64,10 +65,11 @@ Human-in-the-loop mode is unchanged: none of the auto-mode files load unless you
    `product-owner` answer per open question, in parallel. Writes the step queue to `docs/auto/STATE.md`.
 3. **Build.** Every step in order: `/scaffold`, each `/slice` (with its own parallel waves), `/ui-slice` screens and
    test-only hardening steps in parallel groups when their files don't overlap, mid-way `/redteam`, `/edge-cases`,
-   `/security-audit`, `/load-test`, `/redteam`, `/docs`, `/release` (local only). Each step is reviewed according
-   to its flag, then checkpointed.
-4. **Report.** `docs/auto/REPORT.md` leads with "Review these first": low-confidence and irreversible decisions,
-   every 🔴 step, and the fallbacks still standing in for real services.
+   `/security-audit`, `/load-test`, `/redteam`, `/spec-audit`, `/docs`, `/release` (local only). Each step is
+   reviewed according to its flag, then checkpointed.
+4. **Report.** `docs/auto/REPORT.md` leads with "Not delivered" (every spec item not verified on real data), then
+   "Review these first": low-confidence and irreversible decisions, every 🔴 step, and the fallbacks still standing
+   in for real services. The run ends `AUTO-RESULT: partial` rather than `done` while any gap remains.
 
 **Mid-run, three outcomes** for anything a human would normally handle:
 - *Decide and continue*: spec gaps, UI choices, missing pieces, priorities. Logged in `AUTO-DECISIONS.md`.
@@ -102,12 +104,15 @@ chat you approve it once, and that approval is what turns auto mode on.
 SPEC.md ─► /spec-to-plan ─► /scaffold ─► /slice auth ─► /slice <resource> … ─► /edge-cases
                                               ▲                               │
                               /change-request ┘ (mid-build requirement)        ▼
-            /release ◄─ /docs ◄─ /redteam ◄─ /load-test ◄─ /security-audit ◄─────┘
+/release ◄─ /docs ◄─ /spec-audit ◄─ /redteam ◄─ /load-test ◄─ /security-audit ◄─┘
 ```
 
 Run `/redteam` once mid-way (after the core slices) as well as before `/release`.
 If SPEC.md asks for a UI, `/ui-slice <screen>` runs after the API slices each screen depends on (see below).
 Run one slice per `/slice` and `/clear` after each commit: several slices in one context get compacted and lose detail.
+When the plan puts independent slices or screens in the same wave, `/wave <n>` builds them at the same time in
+subagents, capped at `MAX_PARALLEL` (`harness.env`, default 5) so a burst of parallel work doesn't run the account's
+token limit out mid-wave.
 
 **Command names.** A Claude Code built-in command shadows a project command with the same name, and the project one
 silently never runs. That is why the release step is `/release` (Claude Code has a built-in `/ship`) and the
@@ -115,17 +120,19 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 
 | Command | Output |
 |---|---|
-| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists, `docs/DECISIONS.md` |
+| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists + Parallel plan (waves of independent items, max `MAX_PARALLEL`), `docs/DECISIONS.md`, `docs/SPEC-AUDIT.md` inventory |
 | `/scaffold` | Fastify + Postgres skeleton, auto-migrations, `/health`, Docker Compose, test setup. Written live, not copied |
 | `/slice <name>` | One slice, tests first: migration and tests, then module code, in parallel subagents with disjoint files; the main agent runs every test and DB step and gates each subagent's diff (spec lines, test snapshot, locking, shared helpers) before the `reviewer` subagent; ends in "Ready to commit" |
+| `/wave <n>` | Every slice or screen in one wave of the plan's Parallel plan at once: one subagent per item, at most `MAX_PARALLEL` (default 5), shared files and migration numbers handled by the main agent first, then the same per-item gate and review as `/slice` |
 | `/change-request <text>` | Splits the CR into `CR-n.k` items, maps each to built and unbuilt slices, schedules them in `docs/PLAN.md` (retrofit now vs merged into future slices, each with a named test), stops for review, then retrofits with an additive migration. `/release` fails while any item is open |
 | `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
 | `/security-audit` | Attacker-style tests: ID tampering, mass assignment, injection, auth, plus feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) |
 | `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
 | `/redteam [focus]` | Black-box attack on the running app: spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
+| `/spec-audit` | Every spec requirement checked against the running app on real data: `delivered` with evidence, or `fixture-only` / `partial` / `worked-around` / `missing` / `deferred`. Reply opens with "Not delivered"; README known limitations list the same gaps |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
-| `/release` | Open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
+| `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
 | `/intervention` | Logs a manual step-in for later harness improvement |
 | `/autopilot [preflight\|status\|step <id>]` | Auto mode: preflight checklist, then the whole workflow above with an orchestrator standing in for you (see "Two modes") |
 
@@ -142,6 +149,14 @@ data, attacks nobody listed, a container that won't boot on a clean machine, and
   `/change-request`, `/security-audit`, `/redteam`, `/release`, and any slice touching auth, money/stock, concurrency or expiry.
 - 🟡 **SPOT-CHECK**: the 2–3 things worth a look. Defaults: ordinary slices, `/edge-cases`, `/load-test`, `/ui-slice`.
 - 🟢 **GLANCE AND APPROVE**: low risk. Defaults: `/scaffold`, `/docs`, `/intervention`.
+
+**Spec vs delivered.** Tests come from the agent's own reading and often run on fixtures, so a build can be all
+green while a feature has no real data behind it. `/spec-to-plan` writes `docs/SPEC-AUDIT.md`, one `planned` row per
+spec requirement (every id matching `SPEC_ID_PATTERN` in `harness.env`, plus `S-n` rows for unnumbered ones). Each
+slice updates its rows honestly, `make check` fails if a spec id has no row, `/spec-audit` verifies every row in
+the running app on real data, and `/release` (`make spec-audit RELEASE=1`) fails while any gap is neither
+delivered nor accepted by you (`accepted: <ref>` in the row). Every reply puts "Not delivered" right after the
+review flag, so gaps never live only in a build note.
 
 **Your own tests.** Put a few tests in `test/human/` for the rules that are easy to get wrong. The agent can't edit
 that folder (`settings.json` denies it), and `make check` fails on `.only` / `.skip`, so it can't grade its own homework.
@@ -243,10 +258,15 @@ read `docs/auto/REPORT.md` and the branch diff as carefully as you would have re
 ## Runtime profile
 
 `harness.env` holds the values every script and command reads: `APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`,
-`BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`. `/spec-to-plan` sets them from the spec, so `make
+`BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`, plus `SPEC_FILES` and `SPEC_ID_PATTERN` for the spec audit and `MAX_PARALLEL` (default 5) for parallel subagents. `/spec-to-plan` sets them from the spec, so `make
 fresh-clone`, `make redteam` and `make load` hit the right port and health route without edits. An environment
 variable with the same name overrides a value. Local work uses `docker-compose.yml` plus `docker-compose.dev.yml`
 (Postgres on `127.0.0.1:$DB_DEV_PORT` for tests); a fresh clone uses the base file alone.
+
+Project-specific `make` targets (a data pipeline, an approval step, a data-coverage checker) go in `Makefile.local`,
+which the harness Makefile includes. It is the project's file: agents may edit it and harness updates never touch it.
+`/scaffold` also copies CI from `harness/templates/github/` (`make check` plus a gitleaks secret scan on every PR,
+a weekly `npm audit` and image scan, Dependabot), and `/redteam` starts from `harness/templates/redteam/run.mjs`.
 
 ## License
 
