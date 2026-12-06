@@ -30,6 +30,13 @@ Good, pick one:
 - If the spec mentions retries or `Idempotency-Key`: store key + user + response in a table with a UNIQUE
   constraint; replay the stored response on repeat. Insert the key inside the same transaction as the write.
 
+## Timers are configuration
+- Every duration the spec defines (hold or reservation TTL, retry backoff, token expiry, sweep interval) is an env
+  var with the spec's value as default, read through `src/config.ts`. Tests use an injectable clock; `/redteam` and
+  e2e runs start the app with short values (e.g. a 5 s hold) so expiry and retries can be observed black-box.
+- Background sweepers can be disabled by env for deterministic tests, and the request path never relies on the
+  sweeper having run (check expiry in the same statement that acts on the row).
+
 ## Pool and server
 - One `pg.Pool`, `max` from env (default 20). Statement timeout (e.g. 5s) to stop runaway queries.
 - Graceful shutdown: on SIGTERM close Fastify, then the pool.

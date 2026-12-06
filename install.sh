@@ -27,7 +27,7 @@ mkdir -p "$target"
 target="$(cd "$target" && pwd)"
 
 copy "$here/template/." "$target/"
-chmod +x "$target"/scripts/*.sh "$target"/.claude/hooks/*.sh
+chmod +x "$target"/scripts/*.sh "$target"/.claude/hooks/*.sh "$target"/load/*.sh
 
 if [ $cursor -eq 1 ]; then
   mkdir -p "$target/.cursor/rules" "$target/.cursor/commands"
@@ -43,7 +43,6 @@ if [ $codex -eq 1 ]; then
 fi
 
 mkdir -p "$target/.harness"
-[ -f "$target/.harness/private-words.txt" ] || printf '# one word or name per line; redacted from chat logs\n' > "$target/.harness/private-words.txt"
 
 [ -d "$target/.git" ] || { git -C "$target" init -q; echo "• Initialized git repo"; }
 
@@ -54,5 +53,4 @@ Next:
   1. Put the spec in $target/SPEC.md
   2. cd $target && claude     then: /spec-to-plan → /scaffold → /slice <name> ...
      (Codex: "follow .claude/commands/spec-to-plan.md")
-  3. Add private words to .harness/private-words.txt (used by make sanitize)
 EOF

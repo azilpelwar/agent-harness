@@ -41,7 +41,6 @@ The installer never overwrites existing files unless you pass `--force`.
 | Instructions | `CLAUDE.md` imports `AGENTS.md` + all rules | Reads `AGENTS.md` natively, which points to the rules | Reads `AGENTS.md` + `.cursor/rules/*.mdc` |
 | Workflows | `/slice auth` | "follow `.claude/commands/slice.md` for auth" (or `~/.codex/prompts` with `--codex`) | `/slice auth` |
 | Auto-checks | Stop hook (exit 2 blocks until checks pass) | Agent runs `make check` (per AGENTS.md) | Agent runs `make check` |
-| Chat logs | `scripts/export-claude-logs.sh` → markdown | `scripts/export-codex-logs.sh` → raw jsonl | Manual export |
 
 ## Workflow
 
@@ -49,25 +48,30 @@ The installer never overwrites existing files unless you pass `--force`.
 SPEC.md ─► /spec-to-plan ─► /scaffold ─► /slice auth ─► /slice <resource> … ─► /edge-cases
                                               ▲                               │
                               /change-request ┘ (mid-build requirement)        ▼
-              /ship ◄─ /docs ◄─ /redteam ◄─ /load-test ◄─ /security-review ◄─────┘
+            /release ◄─ /docs ◄─ /redteam ◄─ /load-test ◄─ /security-audit ◄─────┘
 ```
 
-Run `/redteam` once mid-way (after the core slices) as well as before `/ship`.
+Run `/redteam` once mid-way (after the core slices) as well as before `/release`.
 If SPEC.md asks for a UI, `/ui-slice <screen>` runs after the API slices each screen depends on (see below).
+Run one slice per `/slice` and `/clear` after each commit: several slices in one context get compacted and lose detail.
+
+**Command names.** A Claude Code built-in command shadows a project command with the same name, and the project one
+silently never runs. That is why the release step is `/release` (Claude Code has a built-in `/ship`) and the
+attacker review is `/security-audit` (built-in `/security-review`). Check `/help` before adding a command.
 
 | Command | Output |
 |---|---|
 | `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists, `docs/DECISIONS.md` |
 | `/scaffold` | Fastify + Postgres skeleton, auto-migrations, `/health`, Docker Compose, test setup. Written live, not copied |
-| `/slice <name>` | One slice, tests first, reviewed by the `reviewer` subagent, ending in "Ready to commit" |
-| `/change-request <text>` | Impact analysis, additive migration, tests, docs and changelog as one change, ready to commit |
+| `/slice <name>` | One slice, tests first: migration and tests, then module code, in parallel subagents with disjoint files; the main agent runs every test and DB step and gates each subagent's diff (spec lines, test snapshot, locking, shared helpers) before the `reviewer` subagent; ends in "Ready to commit" |
+| `/change-request <text>` | Splits the CR into `CR-n.k` items, maps each to built and unbuilt slices, schedules them in `docs/PLAN.md` (retrofit now vs merged into future slices, each with a named test), stops for review, then retrofits with an additive migration. `/release` fails while any item is open |
 | `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
-| `/security-review` | Attacker-style tests: ID tampering, mass assignment, injection, auth |
-| `/load-test` | k6 run with a contention scenario plus a data-integrity SQL check |
+| `/security-audit` | Attacker-style tests: ID tampering, mass assignment, injection, auth, plus feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) |
+| `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
 | `/redteam [focus]` | Black-box attack on the running app: spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
-| `/ship` | Checks + fresh-clone proof + secret scan + docs check (+ optional sanitized chat logs) |
+| `/release` | Open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
 | `/intervention` | Logs a manual step-in for later harness improvement |
 
 ## Where it fails, and where you review
@@ -80,7 +84,7 @@ data, attacks nobody listed, a container that won't boot on a clean machine, and
 **Review flags.** Every step's reply starts with one of:
 - 🔴 **REVIEW CAREFULLY**: names exactly what to compare line by line (status codes, limits, units, TTLs, migration
   lines) and against which SPEC.md lines. Defaults: `/spec-to-plan` (the most valuable review of all),
-  `/change-request`, `/security-review`, `/redteam`, `/ship`, and any slice touching auth, money/stock, concurrency or expiry.
+  `/change-request`, `/security-audit`, `/redteam`, `/release`, and any slice touching auth, money/stock, concurrency or expiry.
 - 🟡 **SPOT-CHECK**: the 2–3 things worth a look. Defaults: ordinary slices, `/edge-cases`, `/load-test`, `/ui-slice`.
 - 🟢 **GLANCE AND APPROVE**: low risk. Defaults: `/scaffold`, `/docs`, `/intervention`.
 
@@ -105,7 +109,7 @@ tells it to stop after each step. Every command ends with a **Ready to commit** 
 a suggested commit message), a **What to test yourself** list: copy-paste `curl` sequences (setup steps that capture `$TOKEN` and ids first)
 with the expected status and body, UI steps if there is a frontend, or "None", and a **Run /clear before the next step?** Yes/No with a reason (advice; you can ignore it).
 Review the diff, try those, commit it yourself, then tell the agent to continue.
-`/ship` asks you to commit and push before its fresh-clone proof, which only sees committed code.
+`/release` asks you to commit and push before its fresh-clone proof, which only sees committed code.
 
 ## UI layer (switched on by the spec)
 
@@ -146,7 +150,7 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 
 | Keep as is | Rewrite per stack | Swap per app type |
 |---|---|---|
-| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, log export and sanitize scripts, `install.sh` | `AGENTS.md` Stack / Project structure / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js`, `/edge-cases` checklist |
+| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
 
 | App type | Change | Feedback loop to add to `make check` |
 |---|---|---|
@@ -176,16 +180,17 @@ Start at level 1. Move up only when slices pass without manual interventions.
 | Feature | Status |
 |---|---|
 | Claude Code: `CLAUDE.md` `@` imports, `.claude/commands/` with `$ARGUMENTS`, `.claude/agents/`, Stop hook exit 2, `permissions` in `settings.json` | Verified (documented features) |
-| Claude Code transcripts at `~/.claude/projects/<path>/*.jsonl` | Verified location; the export script's format parsing is best-effort |
 | Codex reads `AGENTS.md` | Verified |
-| Codex custom prompts in `~/.codex/prompts/`, sessions in `~/.codex/sessions/` | Unverified on your version |
+| Codex custom prompts in `~/.codex/prompts/` | Unverified on your version |
 | Cursor `.mdc` rules | Verified · Cursor `/commands` from `.cursor/commands/`: unverified |
 
-## Chat logs and publishing
+## Runtime profile
 
-Run `./scripts/export-claude-logs.sh` (and `export-codex-logs.sh` if you used Codex), then `make sanitize`.
-Sanitizing redacts keys, tokens, JWTs, emails and home paths, plus any words in `.harness/private-words.txt` (gitignored).
-Review the report before pushing.
+`harness.env` holds the values every script and command reads: `APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`,
+`BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`. `/spec-to-plan` sets them from the spec, so `make
+fresh-clone`, `make redteam` and `make load` hit the right port and health route without edits. An environment
+variable with the same name overrides a value. Local work uses `docker-compose.yml` plus `docker-compose.dev.yml`
+(Postgres on `127.0.0.1:$DB_DEV_PORT` for tests); a fresh clone uses the base file alone.
 
 ## License
 
