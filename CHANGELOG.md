@@ -13,8 +13,6 @@
   `## CR integration` schedule in `docs/PLAN.md` (retrofit now, merged into future slices with `[CR-n.k]` lines, new
   slices) with a checklist naming a test per item, and stops for review before code. `--plan-only CR-n` re-plans.
 - `/release` step 0 fails while any CR checklist item is open; step 5b asks to log unrecorded interventions.
-- SessionEnd hook `.claude/hooks/save-chat.sh`: backs up each transcript and its subagent transcripts to the
-  gitignored `chat-logs/raw/` at every session end, including `/clear`.
 - `harness.env` + `scripts/harness-env.sh`: one runtime profile (`APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`,
   `BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`) set by `/spec-to-plan` and read by every script.
 - `docker-compose.dev.yml` (created by `/scaffold`) publishes Postgres on `127.0.0.1:$DB_DEV_PORT` for tests; the base
@@ -37,9 +35,6 @@
   from `harness.env`.
 - `/redteam` reads its target from `harness.env` (no hard-coded port), keeps one probe file per area and runs one
   area per session once the suite exists, and records the env it started the app with.
-- `scripts/export-claude-logs.sh` exports subagent transcripts too, merges Claude Code's transcript folder with
-  `chat-logs/raw/` (larger copy wins) and never publishes raw `.jsonl` (`--raw` removed). `chat-logs/README.md`
-  describes the real file names.
 - `/slice` builds one slice per run; `/intervention` redirects requirements to `/change-request`.
 
 ## [0.7.0] — 2026-12-05

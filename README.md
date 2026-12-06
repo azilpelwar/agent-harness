@@ -17,7 +17,7 @@ Whether an agent's output is good depends less on the model than on what surroun
 | **Guardrails** | One rule file per concern: contract, security, correctness, testing, docs | `harness/rules/*.md` |
 | **Workflow** | Repeatable steps from spec to release | `.claude/commands/*.md` |
 | **Independent review** | A subagent with fresh context reviews each slice | `.claude/agents/reviewer.md` |
-| **Feedback loops** | Lint, typecheck, tests, load tests, fresh-clone proof, plus a Stop hook that blocks "done" while checks fail and a SessionEnd hook that backs up each transcript | `Makefile`, `scripts/`, `.claude/settings.json` |
+| **Feedback loops** | Lint, typecheck, tests, load tests, fresh-clone proof, plus a Stop hook that blocks "done" while checks fail | `Makefile`, `scripts/`, `.claude/settings.json` |
 | **Improvement loop** | Every manual intervention is logged and turned into a harness fix | `/intervention`, `docs/harness/INTERVENTIONS.md` |
 
 The agent should never need a human to check something a script can check.
@@ -151,7 +151,7 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 
 | Keep as is | Rewrite per stack | Swap per app type |
 |---|---|---|
-| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop and SessionEnd hooks, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, log export and sanitize scripts, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
+| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, log export and sanitize scripts, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
 
 | App type | Change | Feedback loop to add to `make check` |
 |---|---|---|
@@ -188,12 +188,9 @@ Start at level 1. Move up only when slices pass without manual interventions.
 
 ## Chat logs and publishing
 
-`.claude/hooks/save-chat.sh` (SessionEnd) backs up each transcript, with its subagent transcripts, to the gitignored
-`chat-logs/raw/` whenever a session ends, including `/clear`. At release, `./scripts/export-claude-logs.sh` converts
-every session and subagent to markdown in `chat-logs/`, merging Claude Code's own transcript folder with those
-backups (and `export-codex-logs.sh` if you used Codex). Then `make sanitize`. Sanitizing redacts keys, tokens, JWTs,
-emails and home paths, plus any words in `.harness/private-words.txt` (gitignored). Review the report before
-pushing. Only the sanitized markdown is published; `chat-logs/raw/` never is.
+Run `./scripts/export-claude-logs.sh` (and `export-codex-logs.sh` if you used Codex), then `make sanitize`.
+Sanitizing redacts keys, tokens, JWTs, emails and home paths, plus any words in `.harness/private-words.txt` (gitignored).
+Review the report before pushing.
 
 ## Runtime profile
 

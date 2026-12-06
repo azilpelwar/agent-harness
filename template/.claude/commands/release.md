@@ -1,5 +1,5 @@
 ---
-description: "Pre-release checklist: open change requests, checks, fresh-clone proof, secret scan, red team, docs, chat logs"
+description: "Pre-release checklist: open change requests, checks, fresh-clone proof, secret scan, red team, docs, optional chat-log export"
 ---
 
 # /release
@@ -19,13 +19,10 @@ with the same name, so a project `/ship` silently never runs.)
 3b. Red team: `docs/REDTEAM.md` is newer than the last code change and `make redteam` passes. If not, run `/redteam` first.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
 5. Chat logs (only if this project publishes them): run `./scripts/export-claude-logs.sh` (and/or
-   `export-codex-logs.sh`). It converts every session to markdown in `chat-logs/`, subagent transcripts included,
-   from Claude Code's transcript folder plus the `chat-logs/raw/` backups the SessionEnd hook saved at each `/clear`.
-   Then `make sanitize` and review its report. Only the sanitized `.md` files are published; `chat-logs/raw/` stays
-   gitignored (raw transcripts hold full tool output). The session running `/release` is exported too, up to now.
+   `export-codex-logs.sh`), then `make sanitize` and review its report.
 5b. Interventions: if `docs/harness/INTERVENTIONS.md` has no entries but the human stepped in during the build
-   (pasted fix instructions, interrupted a run, fixed something by hand), list those moments from the chat logs and
-   ask whether to log them with `/intervention`.
+   (pasted fix instructions, interrupted a run, fixed something by hand), list the ones you can see and ask
+   whether to log them with `/intervention`.
 Start the reply with the review flag at 🔴 REVIEW CAREFULLY: the pass/fail of each item above, docs/REDTEAM.md
    accepted risks, and the README quick start (try it yourself).
 6. Do not commit or push. If `git status` is not clean, list the uncommitted files, give a suggested

@@ -1,10 +1,9 @@
 // Convert one Claude Code session transcript (.jsonl) into readable markdown.
-// Usage: node scripts/claude-log-to-md.mjs <session.jsonl> <out-dir> [id]
-// id names the output file (default: first 8 characters of the file name); subagent transcripts pass <session8>-<agent>.
+// Usage: node scripts/claude-log-to-md.mjs <session.jsonl> <out-dir>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-const [file, outDir, idArg] = process.argv.slice(2);
+const [file, outDir] = process.argv.slice(2);
 const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
 const short = (s, n = 1500) => (s.length > n ? s.slice(0, n) + `\n… [${s.length - n} chars truncated]` : s);
 const asText = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((b) => b.text ?? '').join('\n') : '');
@@ -33,7 +32,7 @@ for (const line of lines) {
 }
 
 const stamp = (first ?? new Date().toISOString()).replace(/[:T]/g, '-').slice(0, 16);
-const id = idArg || basename(file, '.jsonl').slice(0, 8);
+const id = basename(file, '.jsonl').slice(0, 8);
 const out = join(outDir, `${stamp}-${id}.md`);
-writeFileSync(out, `# Claude Code ${idArg && idArg.includes('-') ? 'subagent' : 'session'} ${id}\n\nStarted: ${first ?? 'unknown'}\n\n` + md.join('\n'));
+writeFileSync(out, `# Claude Code session ${id}\n\nStarted: ${first ?? 'unknown'}\n\n` + md.join('\n'));
 console.log(`  → ${out}`);

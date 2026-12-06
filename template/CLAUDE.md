@@ -25,4 +25,3 @@ along with all harness rules so they're always in context.
 - Use the `reviewer` subagent (`.claude/agents/reviewer.md`) for an independent review after each slice.
 - Never commit or push (`.claude/settings.json` denies it). End each finished step with the "Ready to commit" block.
 - A Stop hook runs lint/typecheck/tests when you finish a turn. If it blocks you, fix the failures it reports.
-- A SessionEnd hook backs up the transcript to `chat-logs/raw/` (gitignored) at every `/clear`; `/release` exports it.
