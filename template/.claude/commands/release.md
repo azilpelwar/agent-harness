@@ -1,5 +1,5 @@
 ---
-description: "Pre-release checklist: open change requests, checks, fresh-clone proof, secret scan, red team, docs, optional chat-log export"
+description: "Pre-release checklist: open change requests, checks, fresh-clone proof, secret scan, red team, docs"
 ---
 
 # /release
@@ -18,9 +18,7 @@ with the same name, so a project `/ship` silently never runs.)
 3. Secrets: `git grep -nIiE "(sk-|ghp_|AKIA|BEGIN .*PRIVATE KEY)"` returns nothing.
 3b. Red team: `docs/REDTEAM.md` is newer than the last code change and `make redteam` passes. If not, run `/redteam` first.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
-5. Chat logs (only if this project publishes them): run `./scripts/export-claude-logs.sh` (and/or
-   `export-codex-logs.sh`), then `make sanitize` and review its report.
-5b. Interventions: if `docs/harness/INTERVENTIONS.md` has no entries but the human stepped in during the build
+5. Interventions: if `docs/harness/INTERVENTIONS.md` has no entries but the human stepped in during the build
    (pasted fix instructions, interrupted a run, fixed something by hand), list the ones you can see and ask
    whether to log them with `/intervention`.
 Start the reply with the review flag at 🔴 REVIEW CAREFULLY: the pass/fail of each item above, docs/REDTEAM.md

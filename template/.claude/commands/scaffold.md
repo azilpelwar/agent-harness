@@ -35,7 +35,7 @@ Write all code now; do not copy from elsewhere (except the design-system files f
      `depends_on: db: condition: service_healthy`, healthcheck hitting the health route, `restart: unless-stopped`.
    - `docker-compose.dev.yml` (local tests only): publishes `db` on `127.0.0.1:<DB_DEV_PORT>:5432`. The Makefile
      always uses both files for local work; a fresh clone uses `docker-compose.yml` alone.
-10. `.dockerignore` (node_modules, dist, .git, chat-logs), `.env.example` documenting every variable.
+10. `.dockerignore` (node_modules, dist, .git, .harness), `.env.example` documenting every variable.
 11. `test/health.test.ts` + `test/helpers/` (app factory, db reset).
 
 ## Web UI — only if `docs/SCREENS.md` exists

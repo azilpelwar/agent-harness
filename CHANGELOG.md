@@ -36,6 +36,9 @@
 - `/redteam` reads its target from `harness.env` (no hard-coded port), keeps one probe file per area and runs one
   area per session once the suite exists, and records the env it started the app with.
 - `/slice` builds one slice per run; `/intervention` redirects requirements to `/change-request`.
+### Removed
+- Chat-log export and publishing: `scripts/export-claude-logs.sh`, `export-codex-logs.sh`, `claude-log-to-md.mjs`,
+  `sanitize-logs.sh`, `chat-logs/`, `make sanitize`, `.harness/private-words.txt` and the `/release` chat-log step.
 
 ## [0.7.0] — 2026-12-05
 ### Added

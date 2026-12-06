@@ -41,7 +41,6 @@ The installer never overwrites existing files unless you pass `--force`.
 | Instructions | `CLAUDE.md` imports `AGENTS.md` + all rules | Reads `AGENTS.md` natively, which points to the rules | Reads `AGENTS.md` + `.cursor/rules/*.mdc` |
 | Workflows | `/slice auth` | "follow `.claude/commands/slice.md` for auth" (or `~/.codex/prompts` with `--codex`) | `/slice auth` |
 | Auto-checks | Stop hook (exit 2 blocks until checks pass) | Agent runs `make check` (per AGENTS.md) | Agent runs `make check` |
-| Chat logs | `scripts/export-claude-logs.sh` → markdown | `scripts/export-codex-logs.sh` → raw jsonl | Manual export |
 
 ## Workflow
 
@@ -72,7 +71,7 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
 | `/redteam [focus]` | Black-box attack on the running app: spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
-| `/release` | Open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs (+ optional sanitized chat logs) |
+| `/release` | Open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
 | `/intervention` | Logs a manual step-in for later harness improvement |
 
 ## Where it fails, and where you review
@@ -151,7 +150,7 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 
 | Keep as is | Rewrite per stack | Swap per app type |
 |---|---|---|
-| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, log export and sanitize scripts, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
+| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
 
 | App type | Change | Feedback loop to add to `make check` |
 |---|---|---|
@@ -181,16 +180,9 @@ Start at level 1. Move up only when slices pass without manual interventions.
 | Feature | Status |
 |---|---|
 | Claude Code: `CLAUDE.md` `@` imports, `.claude/commands/` with `$ARGUMENTS`, `.claude/agents/`, Stop hook exit 2, `permissions` in `settings.json` | Verified (documented features) |
-| Claude Code transcripts at `~/.claude/projects/<path>/*.jsonl` | Verified location; the export script's format parsing is best-effort |
 | Codex reads `AGENTS.md` | Verified |
-| Codex custom prompts in `~/.codex/prompts/`, sessions in `~/.codex/sessions/` | Unverified on your version |
+| Codex custom prompts in `~/.codex/prompts/` | Unverified on your version |
 | Cursor `.mdc` rules | Verified · Cursor `/commands` from `.cursor/commands/`: unverified |
-
-## Chat logs and publishing
-
-Run `./scripts/export-claude-logs.sh` (and `export-codex-logs.sh` if you used Codex), then `make sanitize`.
-Sanitizing redacts keys, tokens, JWTs, emails and home paths, plus any words in `.harness/private-words.txt` (gitignored).
-Review the report before pushing.
 
 ## Runtime profile
 
