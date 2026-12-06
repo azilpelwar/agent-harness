@@ -5,6 +5,10 @@ alwaysApply: true
 
 # Core
 
+- **Mode.** This file describes human-in-the-loop mode, the default. Only when the human started `/autopilot` or
+  `scripts/autopilot.sh` does `harness/rules/auto-mode.md` apply; it replaces the stop-and-wait, review-flag and
+  commit parts below and nothing else. Never switch to auto mode yourself, and never run `scripts/auto-checkpoint.sh`
+  outside it.
 - AGENTS.md is the source of truth for stack, structure, commands and definition of done. Follow it.
 - SPEC.md is the source of truth for behaviour. docs/API.md is the contract derived from it.
   If code and docs/API.md disagree, fix the code unless the spec says otherwise.
