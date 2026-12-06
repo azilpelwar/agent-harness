@@ -110,6 +110,9 @@ SPEC.md ─► /spec-to-plan ─► /scaffold ─► /slice auth ─► /slice <
 Run `/redteam` once mid-way (after the core slices) as well as before `/release`.
 If SPEC.md asks for a UI, `/ui-slice <screen>` runs after the API slices each screen depends on (see below).
 Run one slice per `/slice` and `/clear` after each commit: several slices in one context get compacted and lose detail.
+When the plan puts independent slices or screens in the same wave, `/wave <n>` builds them at the same time in
+subagents, capped at `MAX_PARALLEL` (`harness.env`, default 5) so a burst of parallel work doesn't run the account's
+token limit out mid-wave.
 
 **Command names.** A Claude Code built-in command shadows a project command with the same name, and the project one
 silently never runs. That is why the release step is `/release` (Claude Code has a built-in `/ship`) and the
@@ -117,9 +120,10 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 
 | Command | Output |
 |---|---|
-| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists, `docs/DECISIONS.md` |
+| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists + Parallel plan (waves of independent items, max `MAX_PARALLEL`), `docs/DECISIONS.md`, `docs/SPEC-AUDIT.md` inventory |
 | `/scaffold` | Fastify + Postgres skeleton, auto-migrations, `/health`, Docker Compose, test setup. Written live, not copied |
 | `/slice <name>` | One slice, tests first: migration and tests, then module code, in parallel subagents with disjoint files; the main agent runs every test and DB step and gates each subagent's diff (spec lines, test snapshot, locking, shared helpers) before the `reviewer` subagent; ends in "Ready to commit" |
+| `/wave <n>` | Every slice or screen in one wave of the plan's Parallel plan at once: one subagent per item, at most `MAX_PARALLEL` (default 5), shared files and migration numbers handled by the main agent first, then the same per-item gate and review as `/slice` |
 | `/change-request <text>` | Splits the CR into `CR-n.k` items, maps each to built and unbuilt slices, schedules them in `docs/PLAN.md` (retrofit now vs merged into future slices, each with a named test), stops for review, then retrofits with an additive migration. `/release` fails while any item is open |
 | `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
@@ -254,7 +258,7 @@ read `docs/auto/REPORT.md` and the branch diff as carefully as you would have re
 ## Runtime profile
 
 `harness.env` holds the values every script and command reads: `APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`,
-`BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`, plus `SPEC_FILES` and `SPEC_ID_PATTERN` for the spec audit. `/spec-to-plan` sets them from the spec, so `make
+`BOOT_TIMEOUT`, `WEB_PORT`, `DB_DEV_PORT`, `BENCH_PORT`, plus `SPEC_FILES` and `SPEC_ID_PATTERN` for the spec audit and `MAX_PARALLEL` (default 5) for parallel subagents. `/spec-to-plan` sets them from the spec, so `make
 fresh-clone`, `make redteam` and `make load` hit the right port and health route without edits. An environment
 variable with the same name overrides a value. Local work uses `docker-compose.yml` plus `docker-compose.dev.yml`
 (Postgres on `127.0.0.1:$DB_DEV_PORT` for tests); a fresh clone uses the base file alone.

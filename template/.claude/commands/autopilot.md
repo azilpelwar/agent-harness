@@ -79,7 +79,9 @@ Arguments:
    | S20 | docs | docs | | | todo | |
    | S21 | release check | release | | | todo | local only, never push |
    ```
-   Status is one of `todo | doing | done | blocked | skipped`. Give two steps the same `group` only if their write
+   Status is one of `todo | doing | done | blocked | skipped`. Take the groups from the waves in docs/PLAN.md's
+   Parallel plan (`group` = `w<n>`), at most `MAX_PARALLEL` steps per group (`harness.env`, default 5); split a
+   bigger wave into two groups. Give two steps the same `group` only if their write
    sets are disjoint (`harness/rules/auto-mode.md`, "Parallel work"): API slices almost never share a group (they
    share migrations and route registration); screens that depend only on built slices, and test-only hardening
    steps, often can. Put the mid-way `/redteam` after the core slices. `spec-audit` is mandatory, always runs after
@@ -99,8 +101,8 @@ For each next `todo` step (or group) in STATE.md:
     memory of earlier steps.
 11. Run the step's workflow, `.claude/commands/<command>.md` with `$ARGUMENTS` = args, exactly as written, with the
     auto-mode substitutions: review flag, "What to test yourself", "Ready to commit" and "Run /clear?" are handled as
-    in `harness/rules/auto-mode.md`. For a group, run each step's build work in parallel subagents with disjoint file
-    lists (inside `/slice`, its own waves); you keep the shared files, the database, `make check` and the review.
+    in `harness/rules/auto-mode.md`. For a group, follow `.claude/commands/wave.md` (one subagent per step, never more than
+    `MAX_PARALLEL` at once, inside `/slice` its own waves); you keep the shared files, the database, `make check` and the review.
     Every question you would have asked the human: decide or ask `product-owner`, then log it.
 12. **Review by flag.** 🟢: checks only. 🟡: `reviewer` on the step's diff. 🔴: `reviewer` plus a spec-conformance
     pass (a second `reviewer` scoped to "SPEC.md lines vs this diff only"), in parallel. Fix every high and medium

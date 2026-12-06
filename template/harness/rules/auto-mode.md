@@ -98,7 +98,8 @@ required item is missing. Later surprises follow "Decide, work around, or stop" 
 
 ## Parallel work
 
-Use subagents in parallel when their write sets don't overlap:
+Use subagents in parallel when their write sets don't overlap, never more than `MAX_PARALLEL` at once
+(`harness.env`, default 5: parallel subagents share the account's token limits, and a bigger burst stalls them all):
 - Inside a step: the waves in `/slice`; `reviewer`, the spec-conformance pass and `product-owner` questions together.
 - Across steps: steps that share a `group` in `STATE.md` (typically screens or test-only steps such as
   `/edge-cases` and `/security-audit`). Give each subagent its exact files. The orchestrator alone owns the

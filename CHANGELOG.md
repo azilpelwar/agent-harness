@@ -14,6 +14,12 @@ source and the gaps sat in build notes instead of the report.
     in the spec files (`SPEC_FILES`, `SPEC_ID_PATTERN` in `harness.env`) has a row, that cited lines exist, that
     `delivered` rows have evidence, and that code has not changed since the audited commit; lists gaps (`--gaps`).
   - `make check` runs the format and coverage check whenever `docs/SPEC-AUDIT.md` exists.
+- **Parallel waves.** `/spec-to-plan` writes a Parallel plan in `docs/PLAN.md`: each slice and screen with its
+  dependencies and files, grouped into waves of independent items. New `/wave <n>` builds one wave at once, one
+  subagent per item: the main agent first reserves migration numbers and edits the shared files, then runs red and
+  green rounds in parallel, gates every item like `/slice`, runs one `make check`, and reviews each item in parallel.
+  `MAX_PARALLEL` in `harness.env` (default 5) caps concurrent subagents everywhere (`/wave`, `/slice` waves,
+  auto-mode groups, which now come from the plan's waves), so parallel work doesn't exhaust token limits.
 - `Makefile.local`, included by the Makefile, for project-specific targets (the build above had to work around not
   being allowed to add a `make approve` target).
 - `harness/templates/redteam/run.mjs`: starter red-team runner (PASS / FAIL / SKIP lines, request helper, error-shape

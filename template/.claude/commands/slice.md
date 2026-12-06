@@ -12,6 +12,7 @@ own the plan, the shared files, every DB/test run, the join and the review.
 
 0. **One slice only.** If the arguments name more than one slice ("auth and orgs", "everything left"), build only
    the first one in PLAN.md order and say which ones are next: each slice gets its own run, commit and `/clear`.
+   If they are in the same wave of the Parallel plan, say "run `/wave <n>`" instead: it builds them in parallel.
    Several slices in one context run out of room, get compacted and lose detail.
 1. Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
    it and the `## CR integration` checklist items for this slice: they are part of the slice's scope and tests.
@@ -23,6 +24,7 @@ own the plan, the shared files, every DB/test run, the join and the review.
    plugins, config, docs/PLAN.md, docs/DECISIONS.md). Two tasks may run in parallel only if their file lists do not
    overlap. Write the module's public interface (exported function names and types, error codes used) into the
    task prompts so parallel tasks agree on it.
+   Never launch more than `MAX_PARALLEL` subagents at once (`harness.env`, default 5).
 3. **Wave 1 — red.** In ONE message, launch subagents (Task tool) for the migration (a) and the tests (b), plus the
    docs task (d) if the API needs no change from the plan. Each prompt: the slice name, its PLAN.md/API.md
    sections, the files it owns, "edit only these files", and the rules: `AGENTS.md`, `harness/rules/correctness.md`,

@@ -153,13 +153,14 @@ Routes never contain SQL. Repos never know about HTTP.
 ## Workflows
 
 Step-by-step workflows live in `.claude/commands/<name>.md`:
-`spec-to-plan` → `scaffold` → `slice <name>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
+`spec-to-plan` → `scaffold` → `slice <name>` or `wave <n>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
 → `edge-cases` → `security-audit` → `load-test` → `redteam` → `spec-audit` → `docs` → `release`.
 Run `redteam` once mid-way too (after the core slices). `docs/harness/FAILURE-DRILL.md` lists what each step guards against. Plus `intervention` to log human step-ins.
 
 - Claude Code: run them as slash commands (`/slice auth`). `/slice` fans independent tasks (migration, tests,
   module code, API docs) out to parallel subagents; only the main agent runs tests, migrations and the DB.
-  One slice per `/slice` run, then commit and `/clear`.
+  One slice per `/slice` run, then commit and `/clear`. `/spec-to-plan` groups independent slices and screens into
+  waves; `/wave <n>` builds one wave in parallel subagents, at most `MAX_PARALLEL` (`harness.env`, default 5) at once.
 - Codex or any agent without these commands: when the human says "run the slice workflow for auth",
   open `.claude/commands/slice.md` and follow it exactly, treating `$ARGUMENTS` as "auth".
 - No stop hook outside Claude Code: run `make check` yourself before saying a task is done.
