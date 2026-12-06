@@ -27,6 +27,7 @@ alwaysApply: true
   ✅ Ready to commit
   Changed: <one line per file or area>
   Checks: make check green (<test count> tests)
+  Not delivered: <audit ids and status touched by this step that are not `delivered`, or "none">
   Suggested message: <type(scope): summary>
 
   What to test yourself:
@@ -77,6 +78,11 @@ alwaysApply: true
 
   Do not start the next step until the human says it is committed or tells you to continue.
 - Never declare a task done without running the checks and showing the result.
+- **Report what is not delivered, first.** Green checks prove the code matches its own tests, not that the spec is
+  delivered. A feature that works only on fixtures, seed data, mocks or a fallback adapter, or that the UI greys out
+  for lack of a source, is not done: mark its docs/SPEC-AUDIT.md row `fixture-only`, `partial`, `worked-around` or
+  `missing`, and list it under **Not delivered** right after the review flag of the step's reply (or "Not delivered:
+  none"). Never leave a gap only in a decision log, a build note or a code comment.
 - If `.harness/last-check.log` (written by the stop hook) shows failures, fix them before new work.
 - Do not add dependencies outside the stack table without writing the reason in docs/DECISIONS.md.
 - Do not edit applied migrations. Add a new numbered file.

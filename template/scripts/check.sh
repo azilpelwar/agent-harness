@@ -9,6 +9,10 @@ if grep -rnE "\b(it|test|describe)\.(only|skip)\(|\bx(it|describe)\(" test web/s
   echo "❌ remove .only/.skip above (a skipped test hides a failure)"; exit 1
 fi
 echo "▶ tests";     npm test --silent
+if [ -f docs/SPEC-AUDIT.md ]; then
+  echo "▶ spec audit (format and coverage; gaps are listed, not failed: /release fails on them)"
+  ./scripts/spec-audit.sh
+fi
 if [ -f web/package.json ]; then
   echo "▶ web lint";      npm --prefix web run -s lint
   echo "▶ web typecheck"; npm --prefix web run -s typecheck

@@ -18,6 +18,9 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    spec gives for the health check), `BOOT_TIMEOUT` (the spec's startup deadline in seconds, else leave 180), and
    `WEB_PORT` for UI projects. Quote the SPEC.md line for each in docs/DECISIONS.md; keep defaults the spec doesn't
    state. Every script, `make` target and `/redteam` reads these, so nothing else hard-codes a port or path.
+   Also set `SPEC_FILES` (SPEC.md plus any other spec file the human gave) and `SPEC_ID_PATTERN`: an extended regex
+   matching every requirement id style the spec uses (`FR-12`, `AC-3`, `US-01`, `L07`, ...; check with
+   `grep -owE "<pattern>" SPEC.md | sort -u`). If the spec has no ids, keep the default.
 2. Write `docs/API.md`: every endpoint with method, path, auth, request fields (type, required, constraints),
    success response (status + example JSON), error responses. Use the spec's exact names.
 3. Write the data model at the top of `docs/ARCHITECTURE.md` as a Mermaid `erDiagram`
@@ -30,6 +33,14 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    - **Trap list**: every place a hidden test suite could catch a misreading, each with the SPEC.md line: exact
      status and error codes, limits and their inclusive/exclusive edges, units (seconds vs ms, cents), TTLs and
      expiry, defaults, field casing, ordering, idempotency, what happens at zero/empty/max. `/redteam` probes these.
+5b. **Requirement inventory: write `docs/SPEC-AUDIT.md`** (format in `.claude/commands/spec-audit.md`) with one row
+   per requirement, every row `planned`: each spec id, plus an `S-<n>` row for every testable requirement without
+   an id (endpoint, field, limit, screen, layer, data source, export, schedule, non-functional target). Leave the
+   `Audited at commit:` line out until the first `/spec-audit`. `./scripts/spec-audit.sh` must report full coverage.
+   In docs/PLAN.md, give each slice the audit ids it delivers, and for every feature that depends on an external
+   data source, API or service, name the real source (URL, dataset, account) and how the slice will prove it works
+   on real data, not only on fixtures. A source with no known live URL goes in the open questions now, not in a
+   build note later.
 6. **Only if the project has a UI** (read `harness/rules/ui.md` first): write `docs/SCREENS.md`. Its existence is what
    switches the UI layer on for `/scaffold`, `make check` and the hooks, so do not create it for API-only projects.
    - A table of screens: name, route, who can see it (auth/role), the API calls it makes (from docs/API.md).
@@ -44,4 +55,4 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
 8. Do not commit. Start the reply with the review flag at 🔴 REVIEW CAREFULLY. This is the most valuable human review in the
    whole workflow: list what to compare line by line against SPEC.md (docs/API.md status codes, error codes, field
    names, limits, units, TTLs and defaults per endpoint; every docs/DECISIONS.md interpretation; the trap list;
-   any suspicious spec content). End with the "Ready to commit" block, suggested message `docs: API contract, data model and build plan`.
+   docs/SPEC-AUDIT.md for missing requirements; every data source with no known real URL; any suspicious spec content). End with the "Ready to commit" block, suggested message `docs: API contract, data model and build plan`.

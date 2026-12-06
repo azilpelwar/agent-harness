@@ -25,9 +25,13 @@ suite exists, run `/redteam <area>` one area per session (commit and `/clear` be
    and data survives. Anything that needs a manual step is a failure.
 2. **Write the attacks as a repeatable script** in `redteam/` (`redteam/run.sh` calling a Node script that uses `fetch`
    against `BASE_URL`; `run.sh` sources `scripts/harness-env.sh` and defaults it to `http://localhost:$APP_PORT`, and
-   imports one module per area from `redteam/probes/`). It creates its own users and data, prints one line per
-   probe (`PASS|FAIL  <probe>  expected <x> (SPEC.md:<line>)  got <y>`) and exits non-zero on any FAIL.
-   `make redteam` runs it.
+   imports one module per area from `redteam/probes/`). Start from `harness/templates/redteam/run.mjs` (copy it to
+   `redteam/run.mjs`). It creates its own users and data, prints one line per
+   probe (`PASS|FAIL  <probe>  expected <x> (SPEC.md:<line>)  got <y>`, or `SKIP  <probe>  <why>` when a probe
+   cannot run) and exits non-zero on any FAIL. Every SKIP is listed in docs/REDTEAM.md; a skip is never a pass.
+   When a strict limit the spec requires (say 5 requests per 10 minutes) would turn most probes into 429s, run two
+   passes: the other areas with that limit raised by its env var, then the limit probes against the default value.
+   Write both commands in the header of `run.sh`. `make redteam` runs it.
 3. **Spec conformance.** For every status code, error code, field name, limit, default, unit and TTL that SPEC.md
    states, send the request that should trigger it, including just inside and just outside each limit.
 4. **Security.** Two users: user B on every one of user A's resources (read, update, delete, list filters) → 404.
@@ -52,7 +56,8 @@ suite exists, run `/redteam <area>` one area per session (commit and `/clear` be
 8. **Short load.** `make load` with the thresholds from `/load-test`; note p95 and error rate.
 9. **Fix and report.** For every FAIL: add a regression test in `test/`, fix the code, rerun `make check` and
    `make redteam` until clean. Write `docs/REDTEAM.md`: date, a table `probe | expected (SPEC line) | before | after`,
-   anything you could not fix or chose to accept (with why), and the load numbers.
+   anything you could not fix or chose to accept (with why), skipped probes, and the load numbers. Cite passing
+   conformance probes as evidence in docs/SPEC-AUDIT.md, and downgrade any row a probe showed is not delivered.
 10. Do not commit. Start your reply with the review flag
     (🔴 REVIEW CAREFULLY: the FAIL → fixed list, every accepted or unfixed item, and any expectation where you
     had to interpret the spec), then the summary, then the "Ready to commit" block with suggested message

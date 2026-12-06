@@ -1,6 +1,6 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
 # Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
-.PHONY: up down logs db test lint typecheck check e2e redteam load fresh-clone auto auto-status
+.PHONY: up down logs db test lint typecheck check e2e redteam load fresh-clone spec-audit auto auto-status
 
 # Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
 # containers. docker-compose.dev.yml only publishes Postgres on 127.0.0.1:DB_DEV_PORT for tests. A fresh clone
@@ -42,6 +42,9 @@ redteam:       ## black-box attacks on the running app (written by /redteam; mak
 load:          ## k6 benchmark on an isolated, freshly seeded stack (own compose project + volume); see load/bench.sh
 	./load/bench.sh
 
+spec-audit:    ## spec vs delivered: coverage of every spec id, status per requirement, gaps (RELEASE=1: fail on unaccepted gaps)
+	./scripts/spec-audit.sh $(if $(RELEASE),--release)
+
 fresh-clone:   ## prove a fresh clone starts with only `docker compose up`, within BOOT_TIMEOUT
 	./scripts/fresh-clone-check.sh
 
@@ -50,3 +53,7 @@ auto:          ## auto mode, headless: preflight, then every step with claude -p
 
 auto-status:   ## auto mode progress, open blockers, estimated spend
 	./scripts/autopilot.sh status
+
+# Project-specific targets (data pipelines, approvals, a `spec-check` data-coverage checker, ...) go in Makefile.local,
+# which is not a harness file: agents may edit it, and harness updates never overwrite it.
+-include Makefile.local

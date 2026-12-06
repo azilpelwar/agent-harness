@@ -29,8 +29,9 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    Do not weaken tests to pass.
 6. Walk the checklist at the end of `harness/rules/design-system.md` against the screen and its screenshot; fix
    any miss. Then run the `reviewer` subagent on this diff. Fix what it finds and add a test for each fix.
-7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md).
-8. Do not commit. Start the reply with the review flag: 🟡 SPOT-CHECK (the screenshot against the design-system checklist, one error state, the axe result), or 🔴 if the screen handles payment, auth or anything irreversible. Then reply: screen done, test counts (component + e2e), axe result, design checklist result (all ticked, or which item was skipped and why), anything deferred, then the
+7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen
+   that renders only fixture or empty data, or greys out a feature for lack of a source, is not `delivered`.
+8. Do not commit. Start the reply with the review flag: 🟡 SPOT-CHECK (the screenshot against the design-system checklist, one error state, the axe result), or 🔴 if the screen handles payment, auth or anything irreversible. Then reply: screen done, test counts (component + e2e), axe result, design checklist result (all ticked, or which item was skipped and why), **Not delivered** (this screen's audit rows that are not `delivered`, or "none"), anything deferred, then the
    "Ready to commit" block with suggested message `feat(web): <screen> screen`. Its UI section gives the URL
    (`http://localhost:8080/<route>` after `docker compose up`), the clicks to try, what should appear, and the
    screenshot path.

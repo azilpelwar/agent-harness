@@ -37,6 +37,10 @@ Write all code now; do not copy from elsewhere (except the design-system files f
      always uses both files for local work; a fresh clone uses `docker-compose.yml` alone.
 10. `.dockerignore` (node_modules, dist, .git, .harness), `.env.example` documenting every variable.
 11. `test/health.test.ts` + `test/helpers/` (app factory, db reset).
+11b. CI: copy `harness/templates/github/workflows/ci.yml` and `weekly.yml` to `.github/workflows/`, and
+    `harness/templates/github/dependabot.yml` to `.github/dependabot.yml` (drop its `/web` entry if there is no UI).
+    Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
+    with a message when its secrets are not set, so a fresh fork stays green.
 
 ## Web UI — only if `docs/SCREENS.md` exists
 If `docs/SCREENS.md` does not exist, skip this section entirely: the project is API-only.

@@ -75,13 +75,15 @@ Arguments:
    | S16 | security audit | security-audit | | harden-1 | todo | |
    | S17 | load test | load-test | | | todo | |
    | S18 | red team | redteam | | | todo | |
-   | S19 | docs | docs | | | todo | |
-   | S20 | release check | release | | | todo | local only, never push |
+   | S19 | spec audit | spec-audit | | | todo | real data; gaps go in REPORT.md |
+   | S20 | docs | docs | | | todo | |
+   | S21 | release check | release | | | todo | local only, never push |
    ```
    Status is one of `todo | doing | done | blocked | skipped`. Give two steps the same `group` only if their write
    sets are disjoint (`harness/rules/auto-mode.md`, "Parallel work"): API slices almost never share a group (they
    share migrations and route registration); screens that depend only on built slices, and test-only hardening
-   steps, often can. Put the mid-way `/redteam` after the core slices.
+   steps, often can. Put the mid-way `/redteam` after the core slices. `spec-audit` is mandatory, always runs after
+   the final `/redteam` and before `docs`, and can never be `skipped`.
 8. `./scripts/auto-checkpoint.sh commit "docs: API contract, data model and build plan [auto]"`.
 
 ## Phase 3: Build loop
@@ -105,8 +107,10 @@ For each next `todo` step (or group) in STATE.md:
     finding and add a test for each fix. Never lower a flag.
 13. **Checkpoint.** `./scripts/auto-checkpoint.sh commit "<the step's suggested message> [auto]"`. If it fails, fix
     the failure (this counts as a fix attempt). After 3 failed attempts on one step, follow "Stop and raise it".
-14. Mark the step `done` in STATE.md, add its line to RUN.md (flag, result, test count, commit hash), and commit those
-    files with the next checkpoint. Continue with the next step without replying to the human.
+14. Mark the step `done` in STATE.md, add its line to RUN.md (flag, result, test count, commit hash, and the step's
+    audit rows that are not `delivered`), and commit those files with the next checkpoint. A step is `done` when its
+    workflow finished, not when everything it touches works on real data: what doesn't goes in docs/SPEC-AUDIT.md
+    and BLOCKERS.md, never only in RUN.md or a decision note. Continue with the next step without replying to the human.
 
 Human-only needs that appear mid-run follow `harness/rules/auto-mode.md`: decide, work around and log, or stop
 and raise. Never stop for something `product-owner` can answer.
@@ -114,13 +118,17 @@ and raise. Never stop for something `product-owner` can answer.
 ## Phase 4: Finish
 
 15. After the `release` step (run it without pushing; `make fresh-clone` works because checkpoints are committed),
-    write `docs/auto/REPORT.md` (format in `harness/rules/auto-mode.md`), checkpoint it, and run
-    `./scripts/auto-checkpoint.sh end`.
-16. Reply to the human, starting with 🔴 REVIEW CAREFULLY (auto mode made every call itself): the branch name and
-    commit count, the "Review these first" list from REPORT.md, fallbacks still in place with the env var that
+    write `docs/auto/REPORT.md` (format in `harness/rules/auto-mode.md`; it opens with **Not delivered**, pasted
+    from `./scripts/spec-audit.sh --gaps`), checkpoint it, and run `./scripts/auto-checkpoint.sh end`.
+    `/release` failing only because of unaccepted gaps does not block writing the report: the report is how the human
+    learns about them.
+16. Reply to the human, starting with 🔴 REVIEW CAREFULLY (auto mode made every call itself), then **Not delivered**
+    (every gap from the spec audit: id, status, spec line, what would close it; or "none: every spec item verified on
+    real data"), then the branch name and commit count, the "Review these first" list from REPORT.md, fallbacks still in place with the env var that
     switches each to the real service, open blockers, final check results, total cost if known, and how to merge:
     review `git log main..HEAD` and the diff, then merge the branch yourself.
-    End with `AUTO-RESULT: done — <one line>` (or `blocked — <ask>` / `failed — <reason>`).
+    End with `AUTO-RESULT: done — <one line>` only when the spec audit has no gaps. Otherwise end with
+    `AUTO-RESULT: partial — <n> of <total> spec items not delivered: <ids>` (or `blocked — <ask>` / `failed — <reason>`).
 
 `step <id>` runs steps 9–14 for that step only, then ends with the `AUTO-RESULT:` line, without phase 4 unless the
 step is the last one.

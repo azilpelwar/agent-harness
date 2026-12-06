@@ -1,5 +1,40 @@
 # Changelog (harness)
 
+## [0.10.0] — 2026-12-06
+Lessons from a real auto-mode build (a data-heavy map app): every check was green, yet nine features had no live data
+source and the gaps sat in build notes instead of the report.
+### Added
+- **Spec-vs-delivered audit**, mandatory in both modes.
+  - `docs/SPEC-AUDIT.md`: one row per spec requirement (`| ID | SPEC line | Requirement | Status | Evidence |`).
+    Statuses: `planned`, `delivered` (seen working in the running app on real data, with evidence), `fixture-only`,
+    `partial`, `worked-around`, `missing`, `deferred`. A gap passes release only with `accepted: <ref>` from the human.
+  - `/spec-audit` (`.claude/commands/spec-audit.md`): verifies every row black-box on real data, measures coverage
+    for data-backed features, writes evidence, and opens its reply with "Not delivered".
+  - `scripts/spec-audit.sh` / `make spec-audit` (`RELEASE=1` for the gate): checks format, that every requirement id
+    in the spec files (`SPEC_FILES`, `SPEC_ID_PATTERN` in `harness.env`) has a row, that cited lines exist, that
+    `delivered` rows have evidence, and that code has not changed since the audited commit; lists gaps (`--gaps`).
+  - `make check` runs the format and coverage check whenever `docs/SPEC-AUDIT.md` exists.
+- `Makefile.local`, included by the Makefile, for project-specific targets (the build above had to work around not
+  being allowed to add a `make approve` target).
+- `harness/templates/redteam/run.mjs`: starter red-team runner (PASS / FAIL / SKIP lines, request helper, error-shape
+  check), ported from the same build.
+- `harness/templates/github/`: CI (`make check` + gitleaks on every PR), weekly `npm audit` + Trivy image scan,
+  Dependabot. `/scaffold` copies them.
+### Changed
+- `/spec-to-plan` writes the requirement inventory (every row `planned`), sets `SPEC_FILES` / `SPEC_ID_PATTERN`, and
+  names the real source for every data- or service-backed feature (no live URL → open question now).
+- `/slice`, `/ui-slice`: update the slice's audit rows honestly; reply lists "Not delivered".
+- `/change-request`: one audit row per `CR-n.k` item.
+- `/redteam`: SKIP outcome; two-pass runs when a strict rate limit would mask other probes; conformance results feed
+  the audit.
+- `/release`: step 0b spec-audit gate; the reply opens with the gap list; not ready while an unaccepted gap remains.
+- Auto mode: `spec-audit` is a mandatory STATE.md step before `docs`; fixtures or workarounds standing in for a real
+  source mark rows `fixture-only` / `worked-around`; REPORT.md and the final reply open with "Not delivered";
+  `AUTO-RESULT: partial` while gaps remain; auto mode may never write `accepted:`.
+- `00-core.md`: "Report what is not delivered, first"; the "Ready to commit" block has a "Not delivered" line.
+- `AGENTS.md` definition of done, `CLAUDE.md`, `docs.md` (README known limitations = audit gaps), `reviewer`
+  (fixture-only "delivered" is high severity), `FAILURE-DRILL.md` row 12.
+
 ## [0.9.0] — 2026-12-06
 ### Added
 - **Auto mode**, beside the unchanged human-in-the-loop flow. An orchestrator plays the human's part: it runs the

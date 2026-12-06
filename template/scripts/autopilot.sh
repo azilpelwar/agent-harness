@@ -200,4 +200,13 @@ if [ ! -f docs/auto/REPORT.md ]; then
   sweep_checkpoint "report" || true
 fi
 ./scripts/auto-checkpoint.sh end
+if [ -f docs/SPEC-AUDIT.md ]; then
+  gaps="$(./scripts/spec-audit.sh --gaps 2>/dev/null || true)"
+  if [ -n "$gaps" ]; then
+    say "Not delivered ($(printf '%s\n' "$gaps" | grep -c '^GAP' || true) not accepted; details in docs/auto/REPORT.md)"
+    printf '%s\n' "$gaps"
+  fi
+else
+  echo "warning: docs/SPEC-AUDIT.md is missing, so nothing shows the spec was delivered. Run /spec-audit."
+fi
 say "Done. Estimated spend \$$(spent). Read docs/auto/REPORT.md, then review and merge the branch yourself."

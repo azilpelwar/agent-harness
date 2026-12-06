@@ -51,10 +51,14 @@ own the plan, the shared files, every DB/test run, the join and the review.
    add a test for it.
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
+   Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):
+   `delivered` only if you saw it work against the real source or service; otherwise `fixture-only`, `partial`,
+   `worked-around` or `missing`, with what is missing. Passing tests on fixtures are `fixture-only`.
 8. Do not commit. Start the reply with the review flag: 🔴 if the slice touches auth, money/stock/seats/holds,
    concurrency or expiry (name the queries, locks, limits and status codes to check against SPEC.md), otherwise 🟡
    (name the 2–3 things to spot-check). Then a **Validation** table: one row per subagent task — files, what you
    checked (spec lines, tests, consistency, locking), what you fixed or re-ran. Then: endpoints done, test count,
+   **Not delivered** (every audit row of this slice that is not `delivered`, with its status; or "none"),
    anything deferred, then the "Ready to commit" block with suggested message `feat(<module>): <summary>`.
    Remind the human to `/clear` after committing.
 
