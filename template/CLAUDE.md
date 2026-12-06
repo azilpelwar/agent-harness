@@ -24,4 +24,7 @@ along with all harness rules so they're always in context.
 - Run `/redteam` once after the core slices and again before `/release` (see `docs/harness/FAILURE-DRILL.md`).
 - Use the `reviewer` subagent (`.claude/agents/reviewer.md`) for an independent review after each slice.
 - Never commit or push (`.claude/settings.json` denies it). End each finished step with the "Ready to commit" block.
+- Auto mode (`/autopilot`, or `make auto` headless) is the exception: only when the human starts it, follow
+  `harness/rules/auto-mode.md` (decide and log instead of asking, `product-owner` subagent for product questions,
+  local checkpoint commits on an `auto/*` branch). It is not loaded otherwise.
 - A Stop hook runs lint/typecheck/tests when you finish a turn. If it blocks you, fix the failures it reports.

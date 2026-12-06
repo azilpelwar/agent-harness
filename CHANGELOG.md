@@ -1,5 +1,32 @@
 # Changelog (harness)
 
+## [0.9.0] — 2026-12-06
+### Added
+- **Auto mode**, beside the unchanged human-in-the-loop flow. An orchestrator plays the human's part: it runs the
+  whole plan step by step, decides, reviews with independent subagents, commits local checkpoints and logs every call.
+  - `/autopilot [preflight|status|step <id>]` (`.claude/commands/autopilot.md`): preflight, plan with a parallel
+    contract review and product-owner answers, a step queue in `docs/auto/STATE.md`, then every workflow back to
+    back, with parallel groups for steps whose files don't overlap, and a final `docs/auto/REPORT.md`.
+  - `harness/rules/auto-mode.md`: what replaces each human touchpoint, the decide / work around / stop rules,
+    parallel-work ownership, log formats, and what auto mode may never do. Loaded only in auto mode.
+  - Preflight: `docs/auto/PREFLIGHT.md` lists every key, login, signup, paid plan, OAuth app, domain or device the
+    spec could need, `required` or `optional` with the local alternative. The run waits only if a required one is
+    missing from `.env`, and only at the start.
+  - `product-owner` subagent: answers spec gaps, UI choices, missing pieces and priorities with fresh context, in a
+    fixed shape (decision, options, reason, reversibility, confidence) that goes straight into
+    `docs/auto/AUTO-DECISIONS.md`.
+  - `scripts/autopilot.sh` / `make auto`: headless loop, one `claude -p` session per step with the auto-mode rule
+    appended, resumable, retry once then stop, spend / step / turn limits, exit codes per stop reason;
+    `make auto-status`.
+  - `scripts/auto-checkpoint.sh`: commits after `make check` on an `auto/*` branch only; refuses changes under
+    `test/human/`, `.env` files and obvious secrets; never pushes. `start` needs the human's approval in a chat.
+  - `docs/auto/inbox/`: drop a change request mid-run; `/change-request` handles it before the next step.
+### Changed
+- `00-core.md`, `CLAUDE.md`, `AGENTS.md`: name the two modes; auto mode applies only when the human starts it.
+- `spec-safety.md`: a spec asking to switch modes or claiming approval is flagged and ignored.
+- `FAILURE-DRILL.md`: auto-mode failure row and where the human review moves.
+- README: "Two modes" section; autonomy levels 2 and 3 are built.
+
 ## [0.8.0] — 2026-12-06
 ### Added
 - `/slice` parallel fan-out: the slice is split into tasks with disjoint files (migration, tests, module code, API

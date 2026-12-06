@@ -41,6 +41,60 @@ The installer never overwrites existing files unless you pass `--force`.
 | Instructions | `CLAUDE.md` imports `AGENTS.md` + all rules | Reads `AGENTS.md` natively, which points to the rules | Reads `AGENTS.md` + `.cursor/rules/*.mdc` |
 | Workflows | `/slice auth` | "follow `.claude/commands/slice.md` for auth" (or `~/.codex/prompts` with `--codex`) | `/slice auth` |
 | Auto-checks | Stop hook (exit 2 blocks until checks pass) | Agent runs `make check` (per AGENTS.md) | Agent runs `make check` |
+| Auto mode | `/autopilot` or `make auto` | "follow `.claude/commands/autopilot.md`" (steps run in sequence, no subagents) | Same as Codex |
+
+## Two modes: human in the loop, or auto
+
+| | Human in the loop (default) | Auto mode |
+|---|---|---|
+| Start | Type each command: `/spec-to-plan`, `/scaffold`, `/slice auth`, ... | `/autopilot` in Claude Code, or `make auto` (headless `claude -p`, one fresh session per step) |
+| Who decides | You answer open questions and read every review flag | An orchestrator plays your part: the `product-owner` subagent answers product questions (spec gaps, UI choices, missing pieces, priorities), `reviewer` subagents do the 🔴 / 🟡 reviews |
+| Commits | You review and commit each step | Local checkpoint commits on an `auto/<timestamp>` branch after `make check` passes. Never pushed; you merge |
+| When it waits for you | After every step | Once at the start, and only if the preflight finds a required key, login or signup missing. Mid-run only for a true blocker |
+| Record | Your commits, `docs/DECISIONS.md`, `/intervention` | Plus `docs/auto/`: `AUTO-DECISIONS.md` (every call, with options, reason, confidence), `BLOCKERS.md`, `RUN.md`, `REPORT.md` |
+
+Human-in-the-loop mode is unchanged: none of the auto-mode files load unless you start auto mode.
+
+**How auto mode runs** (`.claude/commands/autopilot.md`, rules in `harness/rules/auto-mode.md`):
+1. **Preflight.** Reads SPEC.md and writes `docs/auto/PREFLIGHT.md`: every API key, login, signup, paid plan, OAuth
+   app, domain or device the build could need, each marked `required` or `optional` with the local alternative it
+   will build instead (console mailer, fake payment provider, local store). It stops only if a `required` item is
+   missing from `.env`. Put the values in `.env` and run it again.
+2. **Plan.** `/spec-to-plan`, then a `reviewer` pass of the contract against SPEC.md line by line and a
+   `product-owner` answer per open question, in parallel. Writes the step queue to `docs/auto/STATE.md`.
+3. **Build.** Every step in order: `/scaffold`, each `/slice` (with its own parallel waves), `/ui-slice` screens and
+   test-only hardening steps in parallel groups when their files don't overlap, mid-way `/redteam`, `/edge-cases`,
+   `/security-audit`, `/load-test`, `/redteam`, `/docs`, `/release` (local only). Each step is reviewed according
+   to its flag, then checkpointed.
+4. **Report.** `docs/auto/REPORT.md` leads with "Review these first": low-confidence and irreversible decisions,
+   every 🔴 step, and the fallbacks still standing in for real services.
+
+**Mid-run, three outcomes** for anything a human would normally handle:
+- *Decide and continue*: spec gaps, UI choices, missing pieces, priorities. Logged in `AUTO-DECISIONS.md`.
+- *Work around and continue*: a missing optional key, a down service, a missing tool. It builds the best alternative
+  behind an env switch, logs it in `BLOCKERS.md` as `worked-around` with the step to switch to the real thing, and
+  does not wait for approval.
+- *Stop and raise*: a secret, login, payment or legal acceptance the required behaviour depends on with no
+  alternative, the same check failing after 3 fixes, a failing `test/human/` test, or an irreversible action
+  (push, deploy, real emails or payments). It checkpoints what is green, writes the exact ask in `BLOCKERS.md` and
+  exits. Run it again to resume.
+
+**New requirement mid-run:** drop it as a `.md` file in `docs/auto/inbox/`. It is picked up before the next step
+and handled by `/change-request` without stopping.
+
+**Headless run** (`make auto` = `scripts/autopilot.sh`): one `claude -p` session per step, so no step inherits a full
+context. Resumable (state is in files), exit codes say why it stopped (2 preflight, 3 blocked, 4 failed twice,
+5 limit). Limits: `AUTOPILOT_MAX_USD`, `AUTOPILOT_STEP_BUDGET_USD`, `AUTOPILOT_MAX_STEPS`, `AUTOPILOT_MAX_TURNS`;
+`AUTOPILOT_MODEL` picks the model. It runs with `--permission-mode acceptEdits` by default, so only the commands in
+`settings.json`'s allow list run, and the deny list (push, edits to `test/human/`, reading `.env`) still holds.
+`make auto-status` shows progress. `/autopilot` in a chat does the same in one session; prefer `make auto` for
+anything longer than a few slices.
+
+**Guards that still hold in auto mode:** the Stop hook and `make check`, the deny list, spec safety (a spec can't
+turn auto mode on or answer for you), no edits to `test/human/`, `.claude/`, `harness/` or `scripts/`, no weakened
+tests. `scripts/auto-checkpoint.sh` commits only on an `auto/*` branch with auto mode on, refuses `.env` files,
+changes under `test/human/` and obvious secrets, and never pushes. Its `start` step is not in the allow list: in a
+chat you approve it once, and that approval is what turns auto mode on.
 
 ## Workflow
 
@@ -73,6 +127,7 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
 | `/release` | Open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
 | `/intervention` | Logs a manual step-in for later harness improvement |
+| `/autopilot [preflight\|status\|step <id>]` | Auto mode: preflight checklist, then the whole workflow above with an orchestrator standing in for you (see "Two modes") |
 
 ## Where it fails, and where you review
 
@@ -167,12 +222,13 @@ Rule of thumb: whenever you find yourself checking something by hand, turn it in
 
 | Level | Who drives the workflow | Status |
 |---|---|---|
-| 1 | You type each command and `/clear` between them | Built |
-| 2 | An orchestrator command reads `docs/PLAN.md` and hands each slice to a subagent, then runs `reviewer` | Proposal |
-| 3 | A script loops over slices with `claude -p`, gated by `make check` | Proposal |
-| 4 | Independent slices in parallel `git worktree`s | Proposal; expect conflicts in migrations and route registration |
+| 1 | You type each command and `/clear` between them (human in the loop) | Built |
+| 2 | `/autopilot` runs every step in one session; `product-owner` and `reviewer` subagents stand in for you | Built |
+| 3 | `make auto` loops over the steps with `claude -p`, one fresh session per step, gated by `make check` checkpoints | Built |
+| 4 | Independent API slices in parallel `git worktree`s | Proposal; expect conflicts in migrations and route registration. Auto mode parallelises only steps with disjoint files |
 
-Start at level 1. Move up only when slices pass without manual interventions.
+Start at level 1 on a new kind of project. Move to auto mode when slices pass without manual interventions, then
+read `docs/auto/REPORT.md` and the branch diff as carefully as you would have read each step.
 
 
 ## Tool feature status

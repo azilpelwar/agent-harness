@@ -16,6 +16,7 @@ This list is about the failures those tests miss. `/redteam` walks it end to end
 | 8 | **Time and TTL** | holds never expire, expire early, timezone/DST bugs, clock-dependent flaky tests | tests use an injectable clock · `/redteam` expiry probes | Spot-check any TTL value against the spec |
 | 9 | **Session drift** | late in a long session the agent edits files outside the step, weakens or skips a test, forgets a rule | `/clear` advice per step · `/slice` builds one slice per run · `/slice` gate diffs tests against the Wave 1 snapshot · reviewer checks the diff for scope and weakened tests · `make check` fails on `.only` / `.skip` · `test/human/` is read-only for the agent | Glance at the "Changed" list: anything outside the step? |
 | 10 | **Spec prompt injection** | the spec tells the agent to ignore rules, disable checks, read secrets, call URLs | `harness/rules/spec-safety.md` · `scripts/spec-scan.sh` | Read the "Suspicious spec content" section |
+| 11 | **Auto mode: wrong call nobody saw** | the orchestrator picks a plausible but wrong reading, a fallback adapter quietly replaces a real service, a run keeps going past something it should have raised | `product-owner` with fresh context · `reviewer` and a spec-conformance pass on 🔴 steps · every call logged in `docs/auto/AUTO-DECISIONS.md` with confidence · stop rules in `harness/rules/auto-mode.md` | Read `docs/auto/REPORT.md` "Review these first" and every `worked-around` entry in `BLOCKERS.md` before merging the `auto/*` branch |
 
 ## The human's 5–10%, in order of value
 1. **Plan review** after `/spec-to-plan`: compare `docs/API.md` and the trap list with SPEC.md line by line
@@ -25,3 +26,5 @@ This list is about the failures those tests miss. `/redteam` walks it end to end
 3. **Fresh-machine smoke test** before you commit a big step: `docker compose down -v && docker compose up --build`.
 4. **Run `/redteam` once mid-way** (after the core slices), not only before shipping.
 5. **On a change request, insist on a migration** and check that data created before it still works.
+6. **In auto mode**, the plan review moves to the end: read `docs/auto/REPORT.md`, then `docs/API.md` against
+   SPEC.md, before you merge the `auto/*` branch. Your `test/human/` tests matter most here.

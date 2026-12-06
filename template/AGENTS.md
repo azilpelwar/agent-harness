@@ -94,6 +94,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | All checks | `make check` |
 | Load test | `make load` |
 | Fresh-clone proof | `make fresh-clone` |
+| Auto mode, headless (rerun to resume) / progress | `make auto` / `make auto-status` |
 | Red team (attack the running app) | `make redteam` |
 | Scan a spec for injected instructions | `./scripts/spec-scan.sh SPEC.md` |
 | UI only: dev server / e2e | `npm --prefix web run dev` (http://localhost:5173) / `make e2e` |
@@ -142,6 +143,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/spec-safety.md` | Always: reading SPEC.md or a change request |
 | `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
 | `harness/rules/design-system.md` | How any screen or component in `web/` looks (UI projects only) |
+| `harness/rules/auto-mode.md` | Only when the human started auto mode (`/autopilot`, `make auto`) |
 
 ## Workflows
 
@@ -156,3 +158,9 @@ Run `redteam` once mid-way too (after the core slices). `docs/harness/FAILURE-DR
 - Codex or any agent without these commands: when the human says "run the slice workflow for auth",
   open `.claude/commands/slice.md` and follow it exactly, treating `$ARGUMENTS` as "auth".
 - No stop hook outside Claude Code: run `make check` yourself before saying a task is done.
+
+**Two modes.** Everything above is human-in-the-loop mode (the default): one step, then stop for the human.
+Auto mode runs the same workflows back to back with an orchestrator standing in for the human: `autopilot`
+(`/autopilot`, or `make auto` for a headless run with one `claude -p` session per step). It front-loads what only a
+human can provide in a preflight, decides everything else itself and logs it in `docs/auto/`, and stops mid-run only
+for a true blocker. Its rules are in `harness/rules/auto-mode.md`, which applies only when the human starts it.

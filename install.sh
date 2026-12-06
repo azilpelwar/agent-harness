@@ -53,4 +53,5 @@ Next:
   1. Put the spec in $target/SPEC.md
   2. cd $target && claude     then: /spec-to-plan → /scaffold → /slice <name> ...
      (Codex: "follow .claude/commands/spec-to-plan.md")
+     Auto mode instead: /autopilot in Claude Code, or \`make auto\` from a terminal (headless)
 EOF
