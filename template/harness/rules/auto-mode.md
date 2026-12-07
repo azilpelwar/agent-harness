@@ -105,7 +105,12 @@ Use subagents in parallel when their write sets don't overlap, never more than `
   `/edge-cases` and `/security-audit`). Give each subagent its exact files. The orchestrator alone owns the
   "Shared files" in AGENTS.md plus new migration numbers (assign them up front), `web/src/router.tsx`,
   `docs/API.md`, `CHANGELOG.md`, `STATE.md` and the logs. Only the orchestrator runs `make check` and touches the database.
-- After a parallel group, run `make check` once and then one checkpoint for the group.
+- Subagent models follow `harness/rules/models.md`: only `MODEL_TIERS` families, your tier or one below.
+- After a parallel group, one gating `make check` and then one checkpoint for the group (it starts the background
+  full verify of the group's code) (the checkpoint reuses that
+  pass; never run the suite twice on the same code).
+- A bug in a shared file or component found while reviewing one item is fixed once, by the orchestrator, before the
+  next group starts, and logged in `.harness/shared-findings.md` (`/wave` step 5).
 
 ## Logs (all in `docs/auto/`, all committed)
 
@@ -125,7 +130,8 @@ Confidence: high | medium | low
 `Need:`, `Why:` (SPEC.md line), `Alternative used:` (or "none"), `What you do:` (exact env var, signup URL from the
 spec or vendor docs, command), `Then:` (how to switch to the real thing or resume).
 
-`RUN.md`, one line per step: `<time> · <step id> · <flag> · <result> · <tests> · <commit>`.
+`RUN.md`, one line per step: `<time> · <step id> · <flag> · <result> · <tests> · <minutes> · <commit>`.
+`scripts/autopilot.sh` also appends every session's wall time and cost to `.harness/timings.log`.
 
 `REPORT.md`, written at the end or at a stop, in this order: **Not delivered** first (the output of
 `./scripts/spec-audit.sh --gaps`, then counts by status: every spec item that is not verified on real data, with its

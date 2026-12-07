@@ -1,5 +1,6 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
 # Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
+# Per-phase durations of every make check: .harness/timings.log
 .PHONY: up down logs db test lint typecheck check e2e redteam load fresh-clone spec-audit auto auto-status
 
 # Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
@@ -28,11 +29,12 @@ lint:
 typecheck:
 	npm run typecheck
 
-check: db      ## lint + typecheck + tests — the definition of done
+check: db      ## lint + typecheck + format + tests — the definition of done (FORCE=1: ignore the pass cache)
 	./scripts/check.sh
 
-e2e: db       ## UI only: Playwright end-to-end + axe (starts API and web dev servers itself)
+e2e: db       ## UI only: Playwright end-to-end + axe (starts fresh API and web servers on E2E_*_PORT itself)
 	@[ -f web/package.json ] || { echo "No web/ — this project has no UI."; exit 0; }
+	./scripts/e2e-ports.sh
 	npm --prefix web run e2e
 
 redteam:       ## black-box attacks on the running app (written by /redteam; make up first)

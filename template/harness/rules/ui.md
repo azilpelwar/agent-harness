@@ -54,4 +54,10 @@ API-only projects ignore this file. How screens look (tokens, layout, components
   of each screen, one failure path, and an axe scan (`@axe-core/playwright`) with no serious or critical violations.
 - Each e2e spec saves a screenshot of the screen's main state to `.harness/screenshots/<screen>.png`
   (gitignored) so the human can see it without opening the app.
+- Each e2e spec calls `expectNoOverflow(page)` (`web/e2e/helpers/layout.ts`, made by `/scaffold`) at every viewport in
+  `VIEWPORTS`, in every state it visits, from the first version of the spec: layout overflow is caught when the
+  screen is built, not in a later polish pass.
+- Pixel baselines only when SPEC.md asks for them, and golden first (`harness/rules/testing.md`).
+- E2E servers are started fresh by Playwright on `E2E_API_PORT` / `E2E_WEB_PORT`, never reused
+  (`scripts/e2e-ports.sh` runs first). Do not leave `npm run dev` running on those ports.
 - Use `getByRole` / `getByLabel` locators; no fixed `waitForTimeout`.

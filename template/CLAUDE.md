@@ -26,6 +26,8 @@ along with all harness rules so they're always in context.
 - Run `/redteam` once after the core slices and again before `/release` (see `docs/harness/FAILURE-DRILL.md`).
 - Run `/spec-audit` before `/release`: it checks every spec requirement against the running app on real data.
   Every reply lists what is not delivered right after the review flag.
+- Subagent models: only the families in `MODEL_TIERS` (`harness.env`), at your tier or one below, with a full brief
+  for a lighter one (`harness/rules/models.md`).
 - Use the `reviewer` subagent (`.claude/agents/reviewer.md`) for an independent review after each slice.
 - Never commit or push (`.claude/settings.json` denies it). End each finished step with the "Ready to commit" block.
 - Auto mode (`/autopilot`, or `make auto` headless) is the exception: only when the human starts it, follow

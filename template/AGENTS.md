@@ -103,7 +103,8 @@ Routes never contain SQL. Repos never know about HTTP.
 
 ## Definition of done (every slice, every change)
 
-- [ ] `make check` passes (lint + typecheck + tests; plus web lint, typecheck, component and e2e tests if `web/` exists).
+- [ ] `make check` passes (lint + typecheck + Prettier format check + tests; plus web lint, typecheck, component and e2e
+      tests if `web/` exists). It reuses the last full pass only when nothing changed since (`scripts/fingerprint.sh`).
 - [ ] UI only: changed screens handle loading / empty / error / success, pass axe, have a screenshot, and pass the
       checklist in `harness/rules/design-system.md`.
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.
@@ -148,6 +149,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/spec-safety.md` | Always: reading SPEC.md or a change request |
 | `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
 | `harness/rules/design-system.md` | How any screen or component in `web/` looks (UI projects only) |
+| `harness/rules/models.md` | Launching any subagent: which model (allowed families, your tier or one below) and how to brief it |
 | `harness/rules/auto-mode.md` | Only when the human started auto mode (`/autopilot`, `make auto`) |
 
 ## Workflows

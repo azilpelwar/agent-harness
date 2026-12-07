@@ -4,6 +4,10 @@
 #
 #   auto-checkpoint.sh start            create (or reuse) branch auto/<timestamp>, write .harness/mode, create docs/auto/
 #   auto-checkpoint.sh commit "<msg>"   make check (once the app is scaffolded), guards, then commit everything. Never pushes.
+#                                       make check reuses the step's last full pass when nothing changed since
+#                                       (scripts/check.sh pass cache), so a green step is not tested twice.
+#                                       It first waits for the previous checkpoint's background full verify, and
+#                                       after committing starts one for this checkpoint (scripts/verify-full.sh).
 #   auto-checkpoint.sh end              clear .harness/mode and print the branch summary
 #   auto-checkpoint.sh status           print mode, branch and checkpoint count
 #   auto-checkpoint.sh inbox-done <file> move a processed change request from docs/auto/inbox/ to inbox/done/
@@ -40,7 +44,7 @@ case "${1:-}" in
     echo auto > "$mode_file"
     [ -f docs/auto/AUTO-DECISIONS.md ] || printf '# Auto-mode decisions\n\nEvery call the orchestrator made in place of the human. Format: harness/rules/auto-mode.md.\n' > docs/auto/AUTO-DECISIONS.md
     [ -f docs/auto/BLOCKERS.md ] || printf '# Human-only needs\n\nWorked around, blocked or resolved. Format: harness/rules/auto-mode.md.\n' > docs/auto/BLOCKERS.md
-    [ -f docs/auto/RUN.md ] || printf '# Run log\n\n`time · step · flag · result · tests · commit`\n\n' > docs/auto/RUN.md
+    [ -f docs/auto/RUN.md ] || printf '# Run log\n\n`time · step · flag · result · tests · minutes · commit`\n\n' > docs/auto/RUN.md
     [ -f docs/auto/inbox/README.md ] || printf '# Inbox\n\nDrop a change request here as a .md file while auto mode runs. It is picked up before the next step.\n' > docs/auto/inbox/README.md
     touch docs/auto/inbox/done/.gitkeep
     echo "Auto mode on."
@@ -50,6 +54,9 @@ case "${1:-}" in
     msg="${2:-}"; [ -n "$msg" ] || die 'usage: commit "<message>"'
     require_auto
     if [ -f package.json ]; then
+      # The previous checkpoint's background full verify must be green before anything lands on top of it.
+      # If it failed, this commit is the fix: make check then runs the full suite (check.sh escalates by itself).
+      ./scripts/verify-full.sh wait || echo "▶ fixing a failed full verify: this checkpoint needs a full pass"
       echo "▶ make check"
       make check || die "make check failed; nothing committed. Fix it, then checkpoint again."
     else
@@ -73,9 +80,11 @@ case "${1:-}" in
     fi
     git commit -q -m "$msg" -m "Auto-mode checkpoint (scripts/auto-checkpoint.sh). Decisions: docs/auto/AUTO-DECISIONS.md"
     echo "✅ Checkpoint $(git rev-parse --short HEAD) on $(branch): $msg"
+    if [ -f package.json ]; then ./scripts/verify-full.sh start; fi
     ;;
 
   end)
+    if [ -f package.json ]; then ./scripts/verify-full.sh wait || die "the last checkpoint failed its full verify; fix it before ending auto mode."; fi
     rm -f "$mode_file"
     b="$(branch)"; base="$(base_ref)"
     echo "Auto mode off. Branch: $b"

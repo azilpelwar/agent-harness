@@ -14,7 +14,10 @@ own the plan, the shared files, every DB/test run, the join and the review.
    the first one in PLAN.md order and say which ones are next: each slice gets its own run, commit and `/clear`.
    If they are in the same wave of the Parallel plan, say "run `/wave <n>`" instead: it builds them in parallel.
    Several slices in one context run out of room, get compacted and lose detail.
-1. Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
+1. `./scripts/verify-full.sh wait`: the previous step's background full verify must be green. If it failed, fix
+   that first (it belongs to the previous step), gate the fix with `make check` (it runs the full suite while a
+   verify is failed), and only then start this slice.
+   Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
    it and the `## CR integration` checklist items for this slice: they are part of the slice's scope and tests.
 2. **Task split (no code yet).** List the slice's tasks, each with the exact files it owns (creates or edits).
    Typical tasks: (a) migration `migrations/NNN_<module>.sql` (next free number), (b) tests `test/<module>.test.ts`
@@ -24,7 +27,9 @@ own the plan, the shared files, every DB/test run, the join and the review.
    plugins, config, docs/PLAN.md, docs/DECISIONS.md). Two tasks may run in parallel only if their file lists do not
    overlap. Write the module's public interface (exported function names and types, error codes used) into the
    task prompts so parallel tasks agree on it.
-   Never launch more than `MAX_PARALLEL` subagents at once (`harness.env`, default 5).
+   Never launch more than `MAX_PARALLEL` subagents at once (`harness.env`, default 5). Pick each task's model and
+   write its brief per `harness/rules/models.md` (allowed families only; your tier or one below; a full brief for
+   a lighter model).
 3. **Wave 1 — red.** In ONE message, launch subagents (Task tool) for the migration (a) and the tests (b), plus the
    docs task (d) if the API needs no change from the plan. Each prompt: the slice name, its PLAN.md/API.md
    sections, the files it owns, "edit only these files", and the rules: `AGENTS.md`, `harness/rules/correctness.md`,
@@ -32,7 +37,12 @@ own the plan, the shared files, every DB/test run, the join and the review.
    they must fail for the right reason (missing routes, not syntax). Snapshot them for the gate:
    `mkdir -p .harness && cp test/<module>.test.ts .harness/<module>.wave1.test.ts` (.harness/ is gitignored).
 4. **Wave 2 — green.** Launch the implementation subagent(s) (c) in ONE message, giving them the test file path.
-   Meanwhile, register routes and add any error codes yourself (shared files).
+   Meanwhile, register routes and add any error codes yourself (shared files), plus a stub entry in any other
+   registry or index the module must appear in (AGENTS.md "Shared files"), so the code is reachable the moment it exists.
+4b. **Return check, as each subagent comes back** (a minute each, before the next round starts, not after all of
+   them): `git status --short` shows only the files it was given; the tests it says it ran pass when you run that
+   file once; the interface names it reports exist with the agreed signatures; no `.skip`/`.only`/`.todo` and no
+   test assertion loosened. A miss goes straight back to that subagent with the exact problem.
 5. **Join and validation gate (mandatory — the result must be at least as good as a single-agent run).**
    Subagent summaries are claims, not evidence. For EVERY subagent task:
    - Read its full diff (`git diff` + new files), never just its summary.
@@ -46,11 +56,21 @@ own the plan, the shared files, every DB/test run, the join and the review.
    - Tests: they failed in Wave 1 for the right reason and pass now; `diff .harness/<module>.wave1.test.ts test/<module>.test.ts` —
      no test deleted, skipped (`.skip`/`.todo`), loosened (weaker assertion, status range instead of exact code)
      or moved into the implementer's files. If a test was wrong, fix it yourself and say why.
-   Fix any gap yourself or re-run that task with a corrected prompt. Then `make check` until green.
+   Fix any gap yourself or re-run that task with a corrected prompt.
    **Do not continue to step 6 until every task passes this gate.**
-6. Run the `reviewer` subagent on this slice's diff, then self-review against `harness/rules/security.md` and
-   `harness/rules/correctness.md`: ownership in every query? transactions? input limits? Fix anything missing and
-   add a test for it.
+6. **Checks and review together.** In ONE message, start `make check` and launch the `reviewer` subagent on this
+   slice's diff (it only reads, so it never waits for the checks). Meanwhile self-review against
+   `harness/rules/security.md` and `harness/rules/correctness.md`: ownership in every query? transactions? input
+   limits? Fix every check failure and every high and medium finding, adding a test for each finding; while fixing,
+   rerun only the affected tests (`harness/rules/testing.md`, "Inner loop vs gate"). When all fixes are in, run
+   `make check` once more: that run is the gate. It tests the slice's own tests plus every test its changes can
+   reach (`CHECK_SCOPE=affected`, `scripts/affected-tests.sh`), and everything when a shared file changed or
+   `FULL_EVERY` commits passed without a full run. A green `make check` on unchanged code is never repeated (the
+   pass cache returns at once). Every new test file starts with `// @covers <module>[, <module>...]` naming each
+   module it exercises beyond its own, so the selector finds it.
+   Then start the background full verify: `./scripts/verify-full.sh start`. It runs every test on a frozen
+   snapshot of exactly this code, in its own worktree, databases and ports, while you write the reply (and, in auto
+   mode, while the next step starts). Nothing is committed on top of this slice until it passes.
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
    Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):
@@ -64,7 +84,8 @@ own the plan, the shared files, every DB/test run, the join and the review.
    anything deferred, then the "Ready to commit" block with suggested message `feat(<module>): <summary>`.
    Remind the human to `/clear` after committing.
 
-**Subagent rules (put them in every prompt):** never run tests, `make`, migrations, `docker` or anything that
-touches the database — only the main agent does; edit only the files you were given; do not commit; report the
+**Subagent rules (put them in every prompt):** never run `make`, migrations, `docker`, the full suite, API tests
+or anything that touches the database or a server — only the main agent does (component or pure unit tests on
+your own files only are allowed, as in `/wave`); edit only the files you were given; do not commit; report the
 files changed and any assumption about the interface. An agent without subagents (e.g. Codex) does the same tasks
 in sequence, in the same order, and still runs the step 5 gate on its own diff.

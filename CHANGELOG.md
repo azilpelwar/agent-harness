@@ -1,5 +1,58 @@
 # Changelog (harness)
 
+## [0.11.0] — 2026-12-07
+Lessons from a real auto-mode UI build (a mid-scale app, 14-15 hours, an 11.6-minute suite): the full suite ran 3-4
+times per step on unchanged code, a second agent re-ran each batch's tests because subagents could not register their
+items, one shared bug was reported 8 times, overflow and visual baselines were fixed late and redone, and a leftover
+dev server and missing Prettier checks caused avoidable failed runs. Every change keeps the full gate before each
+checkpoint; UI-only parts apply only when the project has a UI.
+### Added
+- `scripts/fingerprint.sh`: fingerprint of everything a check run depends on (working tree incl. untracked file
+  contents via a temporary index, installed deps, Node version, SKIP_E2E, .env hash).
+- **Pass cache.** `make check` reuses its last full pass when the fingerprint is unchanged; the Stop hook and
+  `auto-checkpoint.sh commit` use the same cache, so a green step is never re-tested before its checkpoint, and the
+  Stop hook no longer re-runs tests right after a commit. `FORCE=1` runs everything; `/release` and CI always do.
+- **Timings.** Every `make check` phase and every `scripts/autopilot.sh` session (wall time, cost) is logged to
+  `.harness/timings.log`; RUN.md lines carry the step's minutes.
+- **Parallel checks.** `scripts/check.sh` runs lint, typecheck, format and the web equivalents together, then API and
+  web unit tests together, then e2e; all failures are reported at once. `CHECK_PARALLEL=0` runs them one by one.
+- **Prettier.** `format:check` in `make check` and the Stop hook; a PostToolUse hook formats each edited file.
+- **E2E server guard.** Playwright starts fresh servers (`reuseExistingServer: false`) on `E2E_API_PORT` /
+  `E2E_WEB_PORT`; `scripts/e2e-ports.sh` stops leftovers from this repo and names any other process on those ports.
+  `E2E_WORKERS` sets Playwright workers (default 1).
+- **Affected-test gates.** `scripts/affected-tests.sh` selects the tests a change can reach since the last full pass:
+  the module's own tests, tests of modules that import it (transitively), files whose `// @covers` header names it,
+  and screen specs by page name; any shared change (migrations, `src/` outside a module, helpers, configs, lockfiles,
+  shared UI pieces) selects everything. `make check` defaults to `CHECK_SCOPE=affected` for a slice's gate; full runs
+  happen at the end of every wave, after `FULL_EVERY` (3) commits without one, before `/redteam`, `/spec-audit` and
+  `/release`, and in CI. An affected pass never counts as a full pass. The Stop hook uses the same selection.
+- **Background full verify after every slice** (`scripts/verify-full.sh`). Right after a slice's affected gate
+  passes, the full suite runs on a frozen snapshot of exactly that code (a commit object of the working tree, in its
+  own git worktree, `app_verify` databases and `VERIFY_*_PORT`s) while the reply is written or the next step starts.
+  Every step begins with `verify-full.sh wait`, and the auto-mode checkpoint waits for the previous verify and starts
+  the next, so nothing is committed on top of unverified code. A failure is fixed first, against the slice that caused
+  it; until then `make check` runs the full suite. A verify whose runner died counts as failed. A passing verify also
+  fills the main tree's full-pass cache, so `/redteam`, `/spec-audit` and `/release` full runs are instant on the same code.
+- **Return check per subagent.** `/slice` step 4b and `/wave` step 3b: as each subagent comes back, a quick check
+  (only its files, its tests pass once, its interface exists, nothing skipped or loosened) before the full gate.
+- **Tiered subagent models** (`harness/rules/models.md`). Only families in `MODEL_TIERS` (`harness.env`, strongest
+  first; default `fable opus sonnet`) may run anything. The coordinator picks its own tier for judgment work
+  (reviews, product questions, 🔴 slices, re-runs) and at most one tier below for well-briefed build work, with a
+  six-part brief for a lighter model. `scripts/autopilot.sh` refuses `AUTOPILOT_MODEL` / `AUTOPILOT_SUBAGENT_MODEL`
+  outside the list. No model is hard-coded in harness instructions.
+- **Overflow check from day one.** `/scaffold` creates `web/e2e/helpers/layout.ts` (`expectNoOverflow`, `VIEWPORTS`);
+  every screen's e2e spec runs it at each viewport.
+### Changed
+- `/slice`, `/ui-slice`, `/wave`: `make check` and the `reviewer` run at the same time; fixes use affected tests only
+  (`vitest related`, one Playwright spec); one final `make check` is the gate.
+- `/wave`: stub entries in every registry or index before subagents start (no integration pass); subagents may run
+  their own component or pure unit tests (never API tests, the database or e2e); findings are merged across items
+  and shared-file bugs are fixed once, before the next wave, and logged in `.harness/shared-findings.md`.
+- Auto mode: the workflow's own `reviewer` pass is the 🟡 review (no second pass); the 🔴 spec-conformance pass runs
+  alongside it. Group items are marked `gated` in STATE.md, so a retry after a crash skips them.
+- Visual baselines (only when SPEC.md asks): golden first. The reference screen is matched to the prototype and the
+  shared layout finished before one dedicated baselines step (`harness/rules/testing.md`, `/spec-to-plan`).
+
 ## [0.10.0] — 2026-12-06
 Lessons from a real auto-mode build (a data-heavy map app): every check was green, yet nine features had no live data
 source and the gaps sat in build notes instead of the report.

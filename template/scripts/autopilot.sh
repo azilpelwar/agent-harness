@@ -16,7 +16,10 @@
 #   AUTOPILOT_PERMISSION_MODE  default acceptEdits. Bash commands outside .claude/settings.json's allow list are refused
 #                              (no one is there to approve them); the deny list always applies. `auto` also works on
 #                              Claude Code versions that have auto mode.
-#   AUTOPILOT_MODEL            e.g. opus or sonnet (default: your Claude Code default)
+#   AUTOPILOT_MODEL            model alias for every step session; must be a family in MODEL_TIERS (harness.env)
+#                              (default: your Claude Code default)
+#   AUTOPILOT_SUBAGENT_MODEL   optional: pin every subagent to one family from MODEL_TIERS. Unset (recommended), the
+#                              orchestrator picks per task: its own tier or one below (harness/rules/models.md)
 #   AUTOPILOT_MAX_TURNS        per step, default 300
 #   AUTOPILOT_STEP_BUDGET_USD  per step spend cap passed to --max-budget-usd (default none)
 #   AUTOPILOT_MAX_USD          stop the whole run once estimated spend passes this (default none)
@@ -97,10 +100,14 @@ run_claude() {
     --append-system-prompt-file harness/rules/auto-mode.md
     --max-turns "${AUTOPILOT_MAX_TURNS:-300}")
   [ -n "${AUTOPILOT_MODEL:-}" ] && cmd+=(--model "$AUTOPILOT_MODEL")
+  [ -n "${AUTOPILOT_SUBAGENT_MODEL:-}" ] && export CLAUDE_CODE_SUBAGENT_MODEL="$AUTOPILOT_SUBAGENT_MODEL"
   [ -n "${AUTOPILOT_STEP_BUDGET_USD:-}" ] && cmd+=(--max-budget-usd "$AUTOPILOT_STEP_BUDGET_USD")
   say "claude -p: /autopilot $args   (log: $out)"
+  local t0; t0=$(date +%s)
   HARNESS_MODE=auto "${cmd[@]}" > "$out"
   local rc=$?
+  printf '%s · session %s · %s · rc=%s cost=$%s\n' "$(date -u +%FT%TZ)" "$name" "$(( $(date +%s) - t0 ))" "$rc" \
+    "$(jq -r '.total_cost_usd // 0' "$out" 2>/dev/null || echo '?')" >> .harness/timings.log
   local result; result="$(jq -r '.result // empty' "$out" 2>/dev/null)"
   echo "$result" | tail -n 15
   echo "$result" | grep -oE 'AUTO-RESULT: *(done|blocked|failed)' | tail -1 | awk '{print $2}' > "$LOGDIR/last-result"
@@ -131,13 +138,25 @@ status() {
   echo "spend:  \$$(spent) (estimate)"
 }
 
+# Only model families in MODEL_TIERS (harness.env) may run any part of a build (harness/rules/models.md).
+. ./scripts/harness-env.sh
+model_allowed() {
+  local m; m="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  for fam in $MODEL_TIERS; do case "$m" in *"$fam"*) return 0 ;; esac; done
+  return 1
+}
+for v in AUTOPILOT_MODEL AUTOPILOT_SUBAGENT_MODEL; do
+  val="${!v:-}"
+  [ -z "$val" ] || model_allowed "$val" || die "$v=$val is not in MODEL_TIERS ($MODEL_TIERS). Use one of those families." 1
+done
+
 sessions=0
 case "${1:-run}" in
   doctor) doctor; exit $? ;;
   preflight-check) preflight_check; exit $? ;;
   status) status; exit 0 ;;
   run) ;;
-  *) sed -n '2,24p' "$0"; exit 1 ;;
+  *) sed -n '2,27p' "$0"; exit 1 ;;
 esac
 
 say "Doctor"
@@ -174,7 +193,7 @@ while :; do
   attempt=1
   while :; do
     note=""
-    [ $attempt -gt 1 ] && note="A previous session for this step ended as '$(last_result)' (log: $LOGDIR/$id-$((attempt - 1)).json). Read docs/auto/RUN.md and git status, keep what is green, fix the rest."
+    [ $attempt -gt 1 ] && note="A previous session for this step ended as '$(last_result)' (log: $LOGDIR/$id-$((attempt - 1)).json). Read docs/auto/RUN.md, STATE.md notes and git status: keep what is green, do not redo items marked gated whose files are unchanged, fix the rest."
     run_claude "$id-$attempt" "step $id" "$note"; sessions=$((sessions + 1))
     res="$(last_result)"
     sweep_checkpoint "$id" || res=failed
@@ -194,6 +213,12 @@ while :; do
   done
 done
 
+if ! ./scripts/verify-full.sh wait; then
+  say "Fixing the last checkpoint's failed full verify"
+  run_claude "fix-verify" "" "Do not run a new step. The last checkpoint failed its background full verify: read ./scripts/verify-full.sh status and its log, fix the failure (record it in RUN.md against the step that caused it), gate with make check (full while the verify is failed), and checkpoint."
+  sessions=$((sessions + 1)); sweep_checkpoint "verify fix" || true
+  ./scripts/verify-full.sh wait || die "the full verify still fails after a fix session; see .harness/verify/. Run again to retry." 4
+fi
 if [ ! -f docs/auto/REPORT.md ]; then
   say "Report"
   run_claude "99-report" "" "Every step in STATE.md is done or skipped: run phase 4 only."

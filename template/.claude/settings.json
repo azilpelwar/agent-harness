@@ -22,6 +22,10 @@
       "Bash(git grep:*)",
       "Bash(curl:*)",
       "Bash(./scripts/check.sh:*)",
+      "Bash(./scripts/fingerprint.sh:*)",
+      "Bash(./scripts/e2e-ports.sh:*)",
+      "Bash(FORCE=1 ./scripts/check.sh:*)",
+      "Bash(./scripts/verify-full.sh:*)",
       "Bash(./scripts/fresh-clone-check.sh:*)",
       "Bash(./scripts/spec-scan.sh:*)",
       "Bash(./scripts/spec-audit.sh:*)",
@@ -52,6 +56,18 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh",
             "timeout": 180
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-file.sh",
+            "timeout": 30
           }
         ]
       }
