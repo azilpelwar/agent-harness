@@ -47,5 +47,8 @@ Rules:
   card is `done` (story-check verifies it). A criterion with no test is not a criterion.
 - Screen cards: criteria for loading, empty, error and success, the main flow, one failure path, axe and
   `expectNoOverflow` at every viewport; Test points at the component test or the e2e spec.
+- Abuse criteria (from SPEC.md AB-n or the defaults in `harness/rules/abuse.md`, logged in docs/DECISIONS.md) go on
+  the card that builds the feature: `Given a user at the daily model quota, when POST /summaries, then 429 QUOTA_EXCEEDED`,
+  `Given an off-topic request, when POST /assistant, then the scope refusal and no model call`.
 - LLM criteria name the recorded-adapter test and, for quality, the eval (`test/evals/<use>.eval.ts`).
 - Change requests add rows `CR-n.k` to the cards they touch (or a new card), with the same columns.

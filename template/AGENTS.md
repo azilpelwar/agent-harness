@@ -160,6 +160,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/00-core.md` | Always |
 | `harness/rules/api-contract.md` | Adding or changing any endpoint, error handling, docs/API.md |
 | `harness/rules/security.md` | Any route, auth, input handling or SQL |
+| `harness/rules/abuse.md` | Any feature that costs money per use, lists or exports data, grants something once per user, stores files, sends messages, or calls a model |
 | `harness/rules/correctness.md` | Writes, transactions, migrations, anything shared under concurrency |
 | `harness/rules/testing.md` | Writing or fixing tests |
 | `harness/rules/docs.md` | README, docs/, CHANGELOG |

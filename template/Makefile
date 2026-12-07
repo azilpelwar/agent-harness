@@ -1,7 +1,7 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
 # Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
 # Per-phase durations of every make check: .harness/timings.log
-.PHONY: eval up down logs db test lint typecheck check e2e redteam load fresh-clone spec-audit auto auto-status
+.PHONY: eval up down logs db test lint typecheck check e2e redteam attack deps load fresh-clone spec-audit auto auto-status
 
 # Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
 # containers. docker-compose.dev.yml only publishes Postgres on 127.0.0.1:DB_DEV_PORT for tests. A fresh clone
@@ -40,6 +40,14 @@ e2e: $(DB_DEP)       ## UI only: Playwright end-to-end + axe (starts fresh API a
 	@[ -f web/package.json ] || { echo "No web/ — this project has no UI."; exit 0; }
 	./scripts/e2e-ports.sh
 	npm --prefix web run e2e
+
+attack:        ## isolated attacker (spec + running app only) writes new probes into redteam/; AREA=<area> (make up first)
+	./scripts/attack-sandbox.sh start $(or $(AREA),all) && ./scripts/attack-sandbox.sh wait && ./scripts/attack-sandbox.sh collect
+
+deps:          ## dependency report: outdated packages and audit findings (API and web); /deps acts on it
+	-npm outdated
+	-npm audit --omit=dev
+	@[ ! -f web/package.json ] || { npm --prefix web outdated; npm --prefix web audit --omit=dev; true; }
 
 redteam:       ## black-box attacks on the running app (written by /redteam; make up first)
 	@[ -x redteam/run.sh ] || { echo "No redteam/run.sh yet: run /redteam in Claude Code first."; exit 1; }

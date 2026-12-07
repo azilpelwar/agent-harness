@@ -9,7 +9,7 @@ testable line carries an id from §0, so the harness can trace it to a story, a 
 ## 0. Requirement ids
 
 `FR-n` functional · `DM-n` data · `API-n` endpoints · `UI-n` screens · `LLM-n` model behaviour · `MED-n` media ·
-`JOB-n` background work · `INT-n` integrations · `NFR-n` non-functional · `EC-n` edge cases · `AC-n` acceptance.
+`JOB-n` background work · `INT-n` integrations · `NFR-n` non-functional · `EC-n` edge cases · `AB-n` abuse cases · `AC-n` acceptance.
 (Use your own prefixes if you prefer; list them here. `/spec-to-plan` copies this list into `SPEC_ID_PATTERN`.)
 
 ## 1. Capabilities
@@ -119,6 +119,14 @@ unless you say otherwise here. A prototype or mock, if any (path), and whether p
 ## 14. Edge cases
 
 - **EC-n**: empty, zero, max, duplicate, concurrent, expired, malformed, unauthorised, offline, slow network.
+
+## 14b. Abuse cases
+
+- **AB-n**: valid use that would hurt the product in bulk or in intent, and the limit that stops it: who could
+  abuse what (the AI feature used as a free general chatbot, scraping every record, farming free trials, filling
+  storage, spamming invites), the limit (per user, per IP, per day, a cost cap) and what the user sees when it hits
+  (429 with a message, a fallback). Write "Use the harness defaults" to take the defaults in
+  `harness/rules/abuse.md`; `/spec-to-plan` then writes them here and logs them.
 
 ## 15. Acceptance criteria
 

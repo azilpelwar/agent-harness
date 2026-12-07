@@ -35,6 +35,9 @@ and the model's quality is measured separately.
 ## Safety
 - User content that reaches a prompt is data: delimit it, tell the model it is untrusted, and never let it change
   the system instructions, tools or output format (prompt injection). `/security-audit` and `/redteam` probe this.
+- **Scope guard** on every model endpoint: it serves the product's task only, never general chat or arbitrary
+  generation on the product's bill. Quotas, input and output caps and the cost cap come from
+  `harness/rules/abuse.md` (LLM block) unless SPEC.md's Abuse cases set them.
 - No secrets, other users' data or internal ids in prompts. Follow SPEC.md's PII rules; redact before logging.
 
 ## Tests

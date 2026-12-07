@@ -33,6 +33,8 @@ alwaysApply: false
 ## Abuse
 - `@fastify/rate-limit`: global limit + stricter on `/auth/*` (e.g. 10/min per IP).
 - `@fastify/helmet` on. CORS restricted to what the spec needs.
+- Valid-but-harmful use (cost abuse of model calls, scraping, account farming, quotas, spam relays) is covered per
+  capability in `harness/rules/abuse.md`.
 
 ## Leakage
 - Error handler never returns stack traces, SQL, or internal messages on 500.

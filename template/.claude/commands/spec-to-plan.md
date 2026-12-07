@@ -35,12 +35,16 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
 3. If `CAP_DB=postgres`, write the data model at the top of `docs/ARCHITECTURE.md` as a Mermaid `erDiagram`
    (tables, columns, types, FKs, unique/check constraints).
 4. Write `docs/DECISIONS.md` entries for every ambiguity, with the choice you made.
+4b. **Abuse cases.** For every block of `harness/rules/abuse.md` whose capability or feature the product has, make
+   sure SPEC.md's Abuse cases cover it: keep the spec's own AB-n, and for each block it lacks (or "Use the harness
+   defaults") add the default limits as numbered decisions in docs/DECISIONS.md (`D-n Abuse: LLM scope guard and
+   quotas`), not edits to SPEC.md. Each becomes an `Abuse` criterion on the card that builds the feature.
 5. **Story cards: write `docs/stories/`**, one card per slice and per screen, in the format of
    `docs/stories/README.md` (copied by `install.sh`; it is the standard). Every card has: id `ST-nn`, kind (`slice`
    or `screen`), goal as a user story, the spec ids it delivers, dependencies, risk flag, capabilities it touches,
    **acceptance criteria** (one row per testable rule: Given / When / Then, the SPEC.md line, and the exact test
    file and test name that will prove it: happy path, validation, auth, ownership, not-found, concurrency, LLM
-   fallback, media limits, as each applies), interfaces (endpoints, exported names and types, events, jobs, model
+   fallback, media limits, abuse limits from step 4b, as each applies), interfaces (endpoints, exported names and types, events, jobs, model
    calls), data changes, files it writes and shared lines it needs, `@covers` names, out of scope, and done-when.
    A slice is sized so its card fits on one screen: split anything with more than ~12 criteria.
    Run `./scripts/story-check.sh`: every spec id lands in a card (or in docs/SPEC-AUDIT.md as `deferred`), every
