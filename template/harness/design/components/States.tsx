@@ -6,7 +6,7 @@ import { IconWell } from './IconWell';
 
 /** Placeholder bar. Size it like the content it replaces so nothing jumps when data arrives. */
 export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
-  return <div className={`ds-shimmer rounded bg-ds-border ${className}`} aria-hidden="true" />;
+  return <div className={`ds-shimmer rounded-ds-sm bg-ds-border ${className}`} aria-hidden="true" />;
 }
 
 /** Loading state for a card-shaped block. */
@@ -53,12 +53,16 @@ export function EmptyState({
   title,
   description,
   action,
+  headingLevel = 3,
 }: {
   icon?: IconName;
   title: string;
   description?: string;
   action?: ReactNode;
+  /** Keep heading order: 2 when the empty state sits right under the page h1, 3 inside a card. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div className="px-6 py-12 text-center">
       <div className="mb-4 inline-flex">
@@ -66,7 +70,7 @@ export function EmptyState({
           <Icon name={icon} size={24} />
         </IconWell>
       </div>
-      <h3 className="mb-2 text-lg font-medium tracking-tight text-ds-text">{title}</h3>
+      <Heading className="mb-2 text-lg font-medium tracking-tight text-ds-text">{title}</Heading>
       {description && <p className="mx-auto mb-4 max-w-sm text-[15px] leading-relaxed text-ds-muted">{description}</p>}
       {action}
     </div>
@@ -135,15 +139,39 @@ export function StatusDot({ tone, label }: { tone: StatusTone; label: string }) 
   );
 }
 
-/** Small neutral chip for codes, categories, filters. Pill variant for filter/prompt chips. */
-export function Chip({ children, pill = false }: { children: ReactNode; pill?: boolean }) {
+/**
+ * Small neutral chip for codes, categories and tags. `pill` for filter/prompt chips (for selectable chips use
+ * `ChipGroup`). `onRemove` adds a remove button, e.g. picked items in a tray or applied filters.
+ */
+export function Chip({
+  children,
+  pill = false,
+  onRemove,
+  removeLabel,
+}: {
+  children: ReactNode;
+  pill?: boolean;
+  onRemove?: () => void;
+  /** Accessible name of the remove button; defaults to "Remove <text>" when the chip text is a string. */
+  removeLabel?: string;
+}) {
   return (
     <span
-      className={`inline-flex items-center border border-ds-border bg-ds-canvas px-2 py-0.5 text-[12px] font-medium text-ds-muted ${
+      className={`inline-flex items-center gap-1 border border-ds-border bg-ds-canvas px-2 py-0.5 text-[12px] font-medium text-ds-muted ${
         pill ? 'rounded-full px-3 py-1 text-[13px]' : 'rounded-ds-sm'
-      }`}
+      } ${onRemove ? '!pr-1 text-ds-text' : ''}`}
     >
       {children}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove')}
+          className="rounded-full p-0.5 text-ds-muted transition-colors hover:bg-ds-card hover:text-ds-text"
+        >
+          <Icon name="close" size={14} />
+        </button>
+      )}
     </span>
   );
 }

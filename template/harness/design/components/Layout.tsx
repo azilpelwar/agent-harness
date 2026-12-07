@@ -4,15 +4,18 @@ import { applyTheme, getAppliedTheme, type ThemeName } from '../../design/tokens
 
 /* ---------- Brand mark ---------- */
 
-/** Solid accent square with a white glyph: the only solid-accent icon in the product. */
-export function BrandMark({ size = 32, icon = 'home' }: { size?: number; icon?: IconName }) {
+/**
+ * Solid accent square with a white glyph: the only solid-accent icon in the product. Pass `children` for a custom
+ * white mark (simple shapes only, no colour) instead of an icon.
+ */
+export function BrandMark({ size = 32, icon = 'home', children }: { size?: number; icon?: IconName; children?: ReactNode }) {
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center bg-ds-accent text-white"
       style={{ width: size, height: size, borderRadius: Math.max(6, Math.round(size / 4)) }}
       aria-hidden="true"
     >
-      <Icon name={icon} size={Math.round(size * 0.56)} />
+      {children ?? <Icon name={icon} size={Math.round(size * 0.56)} />}
     </span>
   );
 }
@@ -58,6 +61,9 @@ export interface NavItem {
  */
 export function AppShell({
   appName,
+  brandIcon,
+  brand,
+  homeHref,
   nav,
   activePath,
   renderLink,
@@ -65,6 +71,12 @@ export function AppShell({
   children,
 }: {
   appName: string;
+  /** Icon inside the brand mark (default `home`). */
+  brandIcon?: IconName;
+  /** Custom brand mark; replaces `BrandMark`. */
+  brand?: ReactNode;
+  /** Makes the brand a link home (rendered through `renderLink`, so it stays client-side). */
+  homeHref?: string;
   nav: NavItem[];
   activePath: string;
   renderLink: (item: NavItem, className: string, content: ReactNode) => ReactNode;
@@ -77,14 +89,26 @@ export function AppShell({
       isActive(to) ? 'bg-ds-accent-soft text-ds-accent-text' : 'text-ds-muted hover:bg-ds-canvas hover:text-ds-text'
     }`;
 
+  const brandContent = (
+    <>
+      {brand ?? <BrandMark icon={brandIcon} />}
+      <span className="text-[19px] font-medium tracking-tight text-ds-text">{appName}</span>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-ds-canvas">
       <header className="sticky top-0 z-40 border-b border-ds-border bg-ds-card">
         <div className="mx-auto flex h-16 max-w-ds items-center justify-between px-6">
-          <div className="flex items-center gap-2.5">
-            <BrandMark />
-            <span className="text-[19px] font-medium tracking-tight text-ds-text">{appName}</span>
-          </div>
+          {homeHref ? (
+            renderLink(
+              { to: homeHref, label: appName, icon: brandIcon ?? 'home' },
+              'flex items-center gap-2.5 rounded-ds',
+              brandContent,
+            )
+          ) : (
+            <div className="flex items-center gap-2.5">{brandContent}</div>
+          )}
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {nav.map((item) => (
               <span key={item.to}>

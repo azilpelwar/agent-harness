@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
@@ -21,6 +21,14 @@ const sizes: Record<Size, string> = {
   md: 'px-5 py-2.5 text-[15px]',
   lg: 'px-6 py-3.5 text-base',
 };
+
+/**
+ * Button classes for something that is not a <button>, e.g. your router's link:
+ * `<Link to="/new" className={buttonClasses({ variant: 'primary' })}>New</Link>`.
+ */
+export function buttonClasses({ variant = 'primary', size = 'md' }: { variant?: Variant; size?: Size } = {}): string {
+  return `${base} ${variants[variant]} ${sizes[size]}`;
+}
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -56,5 +64,25 @@ export function Button({
       )}
       {children}
     </button>
+  );
+}
+
+interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  variant?: Variant;
+  size?: Size;
+  icon?: ReactNode;
+}
+
+/**
+ * A link that looks like a `Button`: use when the action goes somewhere (another screen, a download, an external
+ * page) rather than doing something. For client-side routes, put `buttonClasses()` on your router's link instead.
+ */
+export function ButtonLink({ variant = 'primary', size = 'md', icon, className = '', children, ...props }: ButtonLinkProps) {
+  return (
+    <a className={`${buttonClasses({ variant, size })} ${className}`} {...props}>
+      {icon}
+      {children}
+    </a>
   );
 }

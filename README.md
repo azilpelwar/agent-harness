@@ -223,7 +223,8 @@ light and dark themes. `harness/rules/design-system.md` holds the rules (colour 
 components, how the loading / empty / error / success states look, and a per-screen checklist). `harness/design/`
 holds the files `/scaffold` copies into `web/`: `tokens.css` (CSS variables), `tailwind.preset.cjs` (`ds-*`
 classes), `tokens.ts` (chart palette, theme helpers) and a typed component kit (`AppShell`, `PageShell`, `Button`,
-`Card`, `StatCard`, `DataTable`, `Input`, `Dialog`, `Alert`, `EmptyState`, skeletons, `StatusDot`, `Icon`, ...).
+`Card`, `StatCard`, `DataTable`, `Input`, `Dialog`, `ChipGroup`, `Combobox`, `Popover`/`Menu`, toasts, `BarList`,
+`DescriptionList`, `Alert`, `EmptyState`, skeletons, `StatusDot`, `Icon`, ...).
 To restyle every future project, change those files; to restyle one project, edit its `web/` copies.
 Playwright needs its browser once per machine: `npx --prefix web playwright install chromium`.
 

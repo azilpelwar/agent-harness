@@ -1,5 +1,31 @@
 # Changelog (harness)
 
+## [0.13.0] — 2026-12-07
+More of the component kit, taken from what two apps built with the harness had to add themselves, made generic
+(`ds-*` tokens only, light and dark ready, no app naming), so future apps do not rebuild them.
+### Added
+- `ChipGroup`: filter / toggle pills, single or `multiple` choice, `aria-pressed`, `disabledReason` shown and read
+  out instead of hiding an option, `scroll` for one-row toolbars.
+- `ToastProvider` + `useToast()`: short confirmations with an optional action (Undo), max three, auto-dismiss,
+  always-mounted live region.
+- `Combobox` (+ `useDebouncedValue`): search with suggestions on the ARIA 1.2 combobox pattern; debounced
+  `onSearch`, keyboard and mouse, loading / no-match / error inside the dropdown.
+- `Popover` and `Menu`: a trigger with a floating panel (with an optional count) or a short command list; Esc
+  returns focus to the trigger, outside click closes.
+- `BarList` and `ProgressBar`: no-library bars for breakdowns, rankings and comparisons, and one value out of a max
+  (`marker` for a position in a range), values always printed.
+- `DescriptionList`: label / value rows with `hint`, `extra`, `dense`, `mono` and a `changed` mark.
+- `Kbd`, `ButtonLink` + `buttonClasses()` (button look for links, router-agnostic), `ErrorPage` (router error
+  element with Reload), removable `Chip` (`onRemove`).
+- 28 more icons (chevrons, copy, external link, link, play / pause, edit, trash, filter, menu, more, user, ...).
+### Changed
+- `AppShell`: `brandIcon`, custom `brand`, and `homeHref` (brand links home through `renderLink`). `BrandMark`
+  takes `children` for a custom white mark. `EmptyState` takes `headingLevel` to keep heading order.
+- **Tailwind 4 for new projects.** `/scaffold` installs current Tailwind with `@tailwindcss/vite` and loads the
+  same preset through `@config`; the kit's classes work the same on 3.4, so existing projects keep working.
+  The design rule says to keep dependencies current (security and version bumps) instead of pinning old majors.
+- `/scaffold` wraps the app in `ToastProvider` and uses `ErrorPage` as the router's error element.
+
 ## [0.12.0] — 2026-12-07
 Planning and spec structure: every build starts from a spec in a known shape, the harness adapts to what the product
 needs, and every slice has a standard story card.

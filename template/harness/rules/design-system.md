@@ -22,10 +22,18 @@ share the same structure. When in doubt, remove decoration.
 | `tokens.css` | `src/styles/tokens.css` | CSS variables (light + dark), base styles, focus ring, skeleton shimmer |
 | `tailwind.preset.cjs` | `tailwind.preset.cjs` | `ds-*` colours, radii, max width, no shadows, motion |
 | `tokens.ts` | `src/design/tokens.ts` | Palette for charts/SVG, `withAlpha`, `SERIES_COLORS`, theme helpers |
-| `components/*` | `src/components/ui/*` | Kit: `Button`, `Card`/`CardHeader`/`StatCard`, `Input`/`Select`/`Toggle`, `DataTable`, `Dialog`, `Alert`, `EmptyState`, `Skeleton*`, `Spinner`, `StatusDot`, `Chip`, `Icon`, `IconWell`, `AppShell`, `PageShell`, `NarrowShell`, `BrandMark`, `ThemeToggle` |
+| `components/*` | `src/components/ui/*` | Kit: `Button`/`ButtonLink`/`buttonClasses`, `Card`/`CardHeader`/`StatCard`, `Input`/`Select`/`Toggle`, `ChipGroup`, `Combobox`, `DataTable`, `DescriptionList`, `BarList`/`ProgressBar`, `Dialog`, `Popover`/`Menu`, `ToastProvider`/`useToast`, `Alert`, `EmptyState`, `ErrorPage`, `Skeleton*`, `Spinner`, `StatusDot`, `Chip`, `Kbd`, `Icon`, `IconWell`, `AppShell`, `PageShell`, `NarrowShell`, `BrandMark`, `ThemeToggle` |
 
 Import from `@/components/ui` (or the relative path). If a screen needs a piece the kit lacks, add it to
-`src/components/ui/` using the same tokens and class patterns, not inline in the page.
+`src/components/ui/` using the same tokens and class patterns, not inline in the page. Before building one, check
+this list: filter chips, search-with-suggestions, dropdown panels, toasts, bar breakdowns and label/value rows are
+already here.
+
+**Tailwind version:** new projects use **Tailwind 4** (current major; `/scaffold` sets it up with
+`@config '../tailwind.preset.cjs'` in `index.css`). The kit uses only classes that work the same in Tailwind 3.4
+and 4, so an older project on 3.4 keeps working with the same files (preset in `tailwind.config.cjs`). Do not rename
+kit classes per project; when you upgrade, change the build setup, not the kit. Keep dependencies current: accept
+security and version bumps (Dependabot, `npm audit`) rather than pinning old majors.
 
 ## Colour
 
@@ -69,7 +77,8 @@ Inter (`@fontsource/inter`, weights 400 and 500 only), imported once in `main.ts
 | Hero number | `text-3xl`–`text-5xl font-medium tracking-tight tabular-nums` |
 
 - Every number that can change (money, counts, %, dates in tables) uses `tabular-nums` (the body sets it by default).
-- One `h1` per screen (from `PageShell`). Headings go in order; do not skip levels for size.
+- One `h1` per screen (from `PageShell`). Headings go in order; do not skip levels for size (`EmptyState` takes
+  `headingLevel={2}` when it sits right under the page title).
 - Copy is plain and factual: no hype words, no emoji as UI. Status labels are short: `ACTIVE`, `PENDING`, `FAILED`.
 
 ## Layout and spacing
@@ -99,7 +108,7 @@ divider or a canvas-filled row instead.
 ## App shell and navigation
 
 - `AppShell`: sticky top bar on `bg-ds-card` with a bottom hairline, height 64px. Brand (`BrandMark` + app name,
-  19px / 500) on the left, nav on the right, then a divider, `ThemeToggle` and the account/logout control.
+  19px / 500; `brandIcon` picks the glyph, `brand` replaces the mark, `homeHref` makes it a link home) on the left, nav on the right, then a divider, `ThemeToggle` and the account/logout control.
 - Nav items: icon (18px) + label, `rounded-ds px-3 py-2 text-sm font-medium`. Active: `bg-ds-accent-soft
   text-ds-accent-text`. Inactive: `text-ds-muted`, hover `bg-ds-canvas`.
 - Below `md` the nav moves to a fixed bottom bar; page content gets `pb-20` so nothing hides behind it.
@@ -155,12 +164,44 @@ dividers, `text-[14px]` cells, numbers right-aligned and tabular, row hover `bg-
 small screens, low-priority columns `hideOnMobile`. Every table has a caption (visually hidden is fine). Over ~20
 rows, paginate with the API's `limit`/`offset` and secondary `sm` buttons.
 
-**Lists / key-value rows:** `divide-y divide-ds-border`; label muted on the left, value `font-medium` on the right.
+**Lists / key-value rows** (`DescriptionList`): `<dl>` with hairline dividers, term muted on the left, value
+`font-medium` and tabular on the right; `hint` for a source or year under the term, `extra` for a bar under the
+row, `dense` in side panels, `mono` for code values. A value that just changed (live state, recalculated totals)
+sets `changed`: accent text, a dot and a screen-reader "(changed)".
+
+**Links that look like buttons** (`ButtonLink`, `buttonClasses`): when the action goes somewhere instead of doing
+something. For client-side routes put `buttonClasses({ variant })` on the router's link.
+
+**Filter chips** (`ChipGroup`): pill toggles with `aria-pressed` and a visible group label (`hideLabel` only where
+the context is obvious). Single choice by default; `multiple` for independent on/off toggles (overlays, tags).
+An option that cannot be used right now gets `disabledReason`, which is shown and read out instead of hiding it.
+`scroll` keeps one row on small screens.
+
+**Search with suggestions** (`Combobox`): ARIA combobox; the parent fetches in `onSearch` (debounced, after
+`minChars`) and passes `items` back. Loading, no-match and error show inside the dropdown. Plain filtering of a
+list already on screen uses an `Input`, not a combobox.
+
+**Dropdown panels** (`Popover`, `Menu`): `Popover` for a small panel of controls (filters, layers, view options)
+with an optional `count` of what is on; `Menu` for a short list of commands ("More", row actions). Both close on
+Esc (focus back to the trigger) or a click outside. Destructive menu items use `danger` and still confirm in a
+`Dialog`. Anything longer than a few controls gets its own screen or a `Dialog`.
+
+**Toasts** (`ToastProvider` once around the app, `useToast()`): short confirmations that need no reading ("Saved",
+"Link copied"), optionally with one action such as Undo. Max three at a time, top centre, auto-dismiss. Errors the
+user must act on stay inline in an `Alert`; never put the only copy of important information in a toast.
+
+**Bars** (`BarList`, `ProgressBar`): no-library bars for a breakdown, a ranking or two options compared
+(`BarList`, one series, values always printed, `sort` for rankings, not for ordered bands), and one value out of a
+maximum (`ProgressBar`; `marker` for a position in a range, `valueText` says it in words). Success/danger tones
+only when the bar carries that meaning. More than ~10 bars or several series: a real chart.
+
+**Keyboard keys** (`Kbd`): shortcut hints and shortcut lists.
 
 **Status** (`StatusDot`): 6px dot + 11px uppercase label. Prefer it over coloured pill badges. Tones: success
 (active, done), danger (failed), accent (in progress), muted (inactive, draft).
 
 **Chips** (`Chip`): neutral (canvas fill, border, muted text) for codes, tags and categories; `pill` for filters.
+`onRemove` adds a remove button (picked items in a tray, applied filters), named "Remove <text>".
 
 **Icons** (`Icon`, `IconWell`): one set only, Line Awesome via `react-icons/lia`, registered by semantic name in
 `Icon.tsx`. 16–20px in chrome, 18px in wells. Feature and section icons sit in an `IconWell` (tinted square,
@@ -184,7 +225,7 @@ so the layout does not jump.
 |---|---|
 | Loading | `SkeletonCard` / `SkeletonRows` shaped like the content (`role="status"`). `Spinner` only inside buttons or tiny regions. Never a blank page or a full-page spinner after first load. |
 | Empty | `EmptyState`: muted icon well, one-line title, one muted sentence, one primary or secondary action ("No events yet" + "Create event"). |
-| Error | `Alert tone="error"` with the API's `message`, plus a secondary "Try again" button when a retry makes sense. 404 → an `EmptyState`-style not-found view with a link back. |
+| Error | `Alert tone="error"` with the API's `message`, plus a secondary "Try again" button when a retry makes sense. 404 → an `EmptyState`-style not-found view with a link back. A screen that fails to load or crashes (lazy chunk gone after a deploy, render error) → `ErrorPage` as the router's error element. |
 | Success | The data. After a write: `Alert tone="success"` (or an inline confirmation next to the action) that says what happened, and the list/detail updated. |
 
 ## Motion

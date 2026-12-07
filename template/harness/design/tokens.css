@@ -1,6 +1,6 @@
 /*
  * Design tokens. Copied to web/src/styles/tokens.css by /scaffold and imported once from web/src/index.css
- * (after the @tailwind directives). Every colour in the UI comes from these variables, through the
+ * (after Tailwind itself). Every colour in the UI comes from these variables, through the
  * Tailwind preset (bg-ds-card, text-ds-muted, border-ds-border, ...). Rules: harness/rules/design-system.md.
  *
  * Contrast: every text/background pair used by the kit meets WCAG AA (4.5:1) in both themes.
