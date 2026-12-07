@@ -1,5 +1,22 @@
 # Changelog (harness)
 
+## [0.14.0] — 2026-12-07
+Builds started on old majors (Node 22 when 24 and 26 were LTS) because the profile named version numbers and
+nothing told the agent to check. Versions are now looked up at plan time and recorded.
+### Added
+- `harness/rules/versions.md`: pick the current Active LTS for runtimes and the newest stable major for everything
+  else, verified by a registry or release-page lookup (never from memory); no odd-numbered/non-LTS, pre-release or
+  EOL majors, and no major a peer or a harness-provided file does not support yet. Choices go in a **Versions**
+  table in docs/PLAN.md with the source and date of each lookup.
+### Changed
+- `/spec-to-plan` writes the Versions table first; `/scaffold` installs from it (Dockerfile `node:<major>`,
+  `postgres:<major>`, `.nvmrc`, `engines.node`, `@types/node` on the same major).
+- AGENTS.md stack table and README: version numbers are a floor, not the pick.
+- CI templates read the Node version from `.nvmrc` instead of a hard-coded 22.
+- Dependabot template: no major updates for the `node` image or `@types/node` (Dependabot cannot tell LTS from
+  non-LTS majors); also watches `web/Dockerfile`. `/deps` rejects off-LTS runtime majors and checks the LTS line
+  itself.
+
 ## [0.13.0] — 2026-12-07
 More of the component kit, taken from what two apps built with the harness had to add themselves, made generic
 (`ds-*` tokens only, light and dark ready, no app naming), so future apps do not rebuild them.
