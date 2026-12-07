@@ -91,6 +91,16 @@ focused() {
     echo "❌ remove .only/.skip above (a skipped test hides a failure)"; return 1
   fi
 }
+# Secrets: committed-looking keys or a real .env in files git would pick up (tracked or untracked, not ignored).
+secrets() {
+  local pat='(sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|BEGIN [A-Z ]*PRIVATE KEY)'
+  local envs; envs="$(git ls-files --cached --others --exclude-standard 2>/dev/null | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -vE '\.env\.(example|sample|template)$')"
+  [ -z "$envs" ] || { echo "❌ env file(s) not ignored: $envs (add to .gitignore; values go in .env, placeholders in .env.example)"; return 1; }
+  if git grep --untracked -nIE "$pat" -- . ':!*package-lock.json' ':!*.lock' 2>/dev/null; then
+    echo "❌ something that looks like a secret is above. Move it to .env (gitignored) and rotate it if it was ever committed."; return 1
+  fi
+  return 0
+}
 format_check() {
   if has_script . format:check; then npm run -s format:check
   else echo "no format:check script in package.json (add \"format:check\": \"prettier --check .\")"; return 1; fi
@@ -99,11 +109,12 @@ format_check() {
 rm -f .harness/check/*.rc
 t0=$(date +%s)
 echo "▶ static checks"
-static=(lint typecheck format focused)
+static=(lint typecheck format focused secrets)
 phase lint      npm run -s lint
 phase typecheck npm run -s typecheck
 phase format    format_check
 phase focused   focused
+phase secrets   secrets
 if ls docs/stories/ST-*.md >/dev/null 2>&1; then phase stories ./scripts/story-check.sh; static+=(stories); fi
 if [ $has_web = 1 ]; then
   phase web-lint      npm --prefix web run -s lint

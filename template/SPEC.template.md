@@ -24,7 +24,8 @@ rules and checks on or off. Answer every line.
 | Database | postgres / none | `none` = no persistent data, or data only in files the app ships with |
 | Auth | none / password / oauth / magic-link | who signs in, and how (§3) |
 | LLM | yes / no | the product itself calls a language model (§8) |
-| Media | none / image / audio / video (any combination) | upload, processing, playback or generation (§9) |
+| Media | none / image / audio / video / camera / microphone (any combination) | files (upload, processing, playback, generation) and live capture in the browser (§9) |
+| ML | none / browser / server | the product runs its own non-LLM model (pose, detection, classification) (§8b) |
 | Background jobs | yes / no | scheduled or queued work outside a request (§10) |
 | Realtime | yes / no | live updates pushed to clients (websocket, SSE) |
 | Integrations | none / list | outside services: payments, email, maps, storage, data feeds (§11) |
@@ -57,8 +58,11 @@ Error shape, pagination style, id format, money and time formats, if they differ
 
 ## 7. Screens (if UI = yes)
 
-| Id | Screen | Route | Who | Lead (what it opens with) | Primary action |
-|---|---|---|---|---|---|
+| Id | Screen | Route | Who | Lead (what it opens with) | Primary action | Immersive? |
+|---|---|---|---|---|---|---|
+
+Immersive = fills the viewport (camera, canvas, map, video) instead of the standard page layout; it still has a
+visible way back.
 
 Per screen: what the user can do; loading / empty / error / success states; form fields with limits. Viewports
 it must support. Themes: light and dark following the system setting (light when there is none), with a toggle,
@@ -74,12 +78,23 @@ unless you say otherwise here. A prototype or mock, if any (path), and whether p
 - Safety: user content that reaches the prompt (prompt injection), content the model must refuse, PII rules,
   what is logged.
 
+## 8b. On-device or server ML (if ML ≠ none)
+
+- **ML-n** per model: task, input (camera frames, audio, images, rows), output, where it runs (browser via WASM or
+  WebGPU, or server), model file and size, and the latency or frame-rate target.
+- **Accuracy:** the metric and threshold (`NFR-n`: "≥ 90% of reps counted correctly on the labelled set"), and the
+  labelled examples you will provide (how many, which format, where). Until they exist, those requirements are
+  reported as `needs-human-data`, never faked.
+
 ## 9. Media (if Media ≠ none)
 
 - **MED-n** per use: upload, processing (resize, transcode, transcribe, thumbnail), playback, or generation.
 - Accepted formats, max size, max duration or dimensions; what happens above a limit.
 - Where files live (local volume, object storage), retention, who can access each file.
 - Processing time target, and whether it may run in the background.
+- **Live capture** (camera / microphone): what is captured and why, when the user starts and stops it, what happens
+  on each failure (denied, no device, device busy, insecure page), whether anything is recorded or uploaded (or
+  everything stays on the device), and what can only be checked by hand on real hardware (frame rate, latency).
 
 ## 10. Background jobs (if Background jobs = yes)
 
@@ -109,9 +124,11 @@ unless you say otherwise here. A prototype or mock, if any (path), and whether p
 
 - **AC-n**: how a reviewer decides the build is done, each one checkable (a command, a click path, a test).
 
-## 16. Runtime profile
+## 16. Runtime profile and deployment
 
 API port, web port, health route and its exact body, boot deadline after `docker compose up`, required env vars.
+Deployment, if any: where (host), who deploys (always a person: the agent prepares config and docs only), the
+public URL (HTTPS), and the env vars per environment. Write "Local only" if there is no deployment.
 
 ## 17. Open questions
 

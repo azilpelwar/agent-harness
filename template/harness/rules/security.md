@@ -66,6 +66,24 @@ rule applies, `/security-audit` writes tests for it and `/redteam` probes it fro
 - **Media** (`CAP_MEDIA≠none`, `harness/rules/media.md`): streaming size limits, magic-byte and probe type checks,
   decompression bombs, oversized dimensions or durations, tool argument injection, per-file access checks, signed
   URL expiry, range-request handling.
+- **Headers per capability** (helmet defaults plus only what the product needs; never `unsafe-inline` scripts, never
+  `*`): WebAssembly or on-device ML (`CAP_ML=browser`) → `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'
+  blob:`; captured or generated media → `media-src 'self' blob:`, `img-src 'self' blob: data:`; camera/microphone →
+  `Permissions-Policy: camera=(self), microphone=(self)` and everything else off; realtime → `connect-src 'self'`
+  plus the same-origin `wss:`. Model files, WASM and workers are **self-hosted** (served from the app with long cache
+  headers and a content hash in the name), never loaded from a CDN at runtime.
 - **Tokens or codes users present** (invites, reset links, access codes, passes): unguessable (≥128 bits), single use where the
   spec implies it, compared in constant time, rate limited.
 
+
+## Deployment (only when SPEC.md asks for one; deploying itself is always the human's step)
+- Same build everywhere: environment differences are env vars only (`.env.example` lists every one with a safe
+  placeholder, never a real value). Secrets come from env vars or the host's secret store, never from files in the repo.
+- One origin: the web container serves the UI and proxies `/api` (no CORS in production either).
+- HTTPS everywhere off localhost (camera and microphone only work in a secure context): the app trusts the proxy's
+  `X-Forwarded-Proto` only from the configured proxy, sets HSTS, and redirects HTTP.
+- `HEALTH_PATH` returns exactly `HEALTH_BODY`: no versions, hostnames, env or secrets.
+- Stateless app containers: sessions, counters, rate limits and job state live in the database or another shared
+  store (`harness/rules/correctness.md`), so restarts and extra instances lose nothing.
+- `scripts/smoke.sh <base-url>` is the post-deploy check the human runs: health body, HTTPS redirect, security
+  headers, the UI loads, one API call.

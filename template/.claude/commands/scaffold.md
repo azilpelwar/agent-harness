@@ -20,6 +20,14 @@ Write all code now; do not copy from elsewhere (except the design-system files f
   scripts `eval` and `llm:record`. The key's env var goes in `.env.example`, never a value.
 - `CAP_MEDIA≠none` (`harness/rules/media.md`): `src/storage/` interface with a local-volume adapter (a named volume
   in compose), `test/fixtures/media/` with tiny samples, and `ffmpeg`/`ffprobe` in the image if audio or video is on.
+- `CAP_MEDIA` includes `camera`/`microphone`: `web/src/core/` for the framework-free real-time logic (with a
+  synthetic-input unit test), a capture hook that requests on user action, maps each error to its message and stops
+  every track on unmount and `visibilitychange`; Playwright launches Chromium with the fake-device flags and a small
+  recorded fixture from `test/fixtures/media/` (`harness/rules/media.md`).
+- `CAP_LLM=yes` or `CAP_ML≠none`: `evals/ground-truth/README.md` (what the human puts there), `evals/run.ts`,
+  `evals/results/`, an `eval` script, and an empty `docs/EVALS.md` table (`harness/rules/evals.md`). `CAP_ML=browser`:
+  model and WASM files served from `web/public/models/` with hashed names and long cache headers, plus the CSP preset
+  in `harness/rules/security.md`.
 - `CAP_JOBS=yes`: `src/worker.ts` (same image, own compose service `worker`, graceful shutdown) and an in-process
   runner for tests.
 - `CAP_REALTIME=yes`: the websocket/SSE plugin registered in `buildApp()` behind the same auth.

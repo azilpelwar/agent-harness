@@ -105,6 +105,11 @@ divider or a canvas-filled row instead.
 - Below `md` the nav moves to a fixed bottom bar; page content gets `pb-20` so nothing hides behind it.
 - Every screen renders inside `PageShell`: a card-coloured header band (h1, muted description, actions on the
   right) and content at max width below it.
+- **Immersive screens** (camera, canvas, map, video, game views that must fill the viewport) are the one exception,
+  and only when docs/SCREENS.md marks the screen `immersive` (from the spec). They skip `PageShell` and the max
+  width, but keep: `ds-*` tokens and kit components for every control, one primary action, a visible way back (a
+  ghost button or close control, top-left, keyboard reachable), a visually hidden `h1`, the four states, and both
+  themes. Controls overlay the content on a `bg-ds-card` surface with a hairline border, never on raw media.
 - **Themes: light and dark, following the system** (unless `UI_THEMES=light` in `harness.env`, set only when the
   spec asks for one theme):
   - First load: the system setting (`prefers-color-scheme`). No system preference, or a browser without it: light.
@@ -192,7 +197,8 @@ skeletons. `prefers-reduced-motion` is respected by `tokens.css`.
 
 - [ ] Only `ds-*` colours; no Tailwind default palette, no raw hex in components.
 - [ ] One primary (accent) action on the screen; everything else secondary/ghost.
-- [ ] Inside `AppShell` + `PageShell` (or `NarrowShell` for auth/single forms); one `h1`.
+- [ ] Inside `AppShell` + `PageShell` (or `NarrowShell` for auth/single forms, or immersive when SCREENS.md says
+      so, with a visible way back); one `h1`.
 - [ ] Inter 400/500; titles `font-medium`; numbers `tabular-nums`.
 - [ ] Radius 10 controls, 12 cards, 16 dialogs; 1px hairlines; no shadows; no card inside a card.
 - [ ] Loading / empty / error / success use the kit patterns above, in place, with no layout jump.

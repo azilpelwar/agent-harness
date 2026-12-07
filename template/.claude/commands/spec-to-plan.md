@@ -13,11 +13,14 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    **Capabilities.** Set every `CAP_*` in `harness.env` (AGENTS.md "Capabilities"). If SPEC.md follows
    `SPEC.template.md`, copy its §1 table. Otherwise decide each from the text: UI if it describes screens, pages, a
    web app, a dashboard or forms; API unless it is a frontend-only app with no server logic; DB `postgres` if
-   anything must persist across restarts; LLM if the product itself calls a model; Media for upload, processing,
-   playback or generation of image, audio or video; Jobs for scheduled or queued work; Realtime for live push.
+   anything must persist across restarts; LLM if the product itself calls a model; ML for its own non-LLM model
+   (browser or server); Media for upload, processing, playback or generation of image, audio or video, plus
+   `camera` / `microphone` for live capture in the browser; Jobs for scheduled or queued work; Realtime for live push.
    When unclear, choose the smaller option and add it to the open questions ("Add a UI?").
    Record one `docs/DECISIONS.md` entry ("Capabilities") with each value and the spec line that decided it, then
-   read the rule files the capabilities switch on (`harness/rules/ui.md`, `llm.md`, `media.md`).
+   read the rule files the capabilities switch on (`harness/rules/ui.md`, `llm.md`, `media.md`, `evals.md`).
+   Requirements that can only be proven with human-labelled data are `needs-human-data` in the audit until it
+   exists; requirements only measurable by hand on real hardware are `manual-pending` with a written procedure.
    If SPEC.md does not follow `SPEC.template.md`, list the template sections it leaves empty (scope, limits,
    errors, edge cases, acceptance) as open questions instead of guessing them silently.
 1b. **Runtime profile.** Set `harness.env` from SPEC.md: `APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY` (exact JSON the
@@ -83,7 +86,8 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
 6. **Only if `CAP_UI=yes`** (read `harness/rules/ui.md` first): write `docs/SCREENS.md`. Its existence is what
    switches the UI layer on for `/scaffold`, `make check` and the hooks, so do not create it for API-only projects.
    - A table of screens: name, route, who can see it (auth/role), the API calls it makes (from docs/API.md).
-   - For each screen: what the user can do, its loading / empty / error / success states, and form fields with
+   - For each screen: `immersive: yes` only when the spec says it must fill the viewport (camera, canvas, map,
+     video), what the user can do, its loading / empty / error / success states, and form fields with
      the same limits as the API. Also name its **lead** (the one figure or list it opens with) and its **one
      primary action** (`harness/rules/design-system.md`); an empty state names its call to action.
    - Navigation: how screens link, where login and logout go.

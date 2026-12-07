@@ -12,7 +12,7 @@
 #   --release  also exit 1 if any gap is not accepted, or if code changed after the audited commit.
 #   --gaps     print only the gap lines (for pasting into a report).
 #
-# Statuses: planned · delivered · fixture-only · partial · worked-around · missing · deferred.
+# Statuses: planned · delivered · fixture-only · partial · worked-around · missing · needs-human-data · manual-pending · deferred.
 # Only `delivered` is delivered. Every other status is a gap. A gap passes --release only when its Evidence cell
 # contains `accepted: <ref>` (a human decision: a chat quote, docs/DECISIONS.md D-n or docs/auto/BLOCKERS.md B-n
 # entry that a human answered). Auto mode can never accept a gap on the human's behalf.
@@ -61,7 +61,7 @@ touch "$tmp/errors"
 rows=$(wc -l < "$tmp/rows" | tr -d ' ')
 [ "$rows" -gt 0 ] || err "$audit has no requirement rows (| ID | SPEC line | Requirement | Status | Evidence |)"
 
-valid=" planned delivered fixture-only partial worked-around missing deferred "
+valid=" planned delivered fixture-only partial worked-around missing needs-human-data manual-pending deferred "
 : > "$tmp/gaps"; : > "$tmp/ids"
 while IFS=$'\037' read -r id ln req st ev src; do
   where="$audit:$src"

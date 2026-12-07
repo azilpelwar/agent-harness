@@ -26,7 +26,8 @@ Arguments:
 3. Write `docs/auto/PREFLIGHT.md`. List everything only a human can provide, found in SPEC.md or implied by it:
    API keys and secrets, accounts and signups, logins (including any the build itself needs, such as a registry or
    a cloud CLI), OAuth app registrations and callback URLs, paid plans or billing, domains, DNS and certificates,
-   devices, licences or terms to accept, and test data only the human has. For each item: id `P-n`, what, why
+   devices, licences or terms to accept, and test data only the human has (including labelled ground truth for
+   evals, `harness/rules/evals.md`: optional, with the consequence that those rows stay `needs-human-data`). For each item: id `P-n`, what, why
    (SPEC.md line), how to provide it (env var in `.env`, file path, or command), and either `required` (no local
    alternative keeps the spec's behaviour) or `optional` with the alternative you will build
    (`harness/rules/auto-mode.md`, "Take the best alternative"). Add one line for `test/human/`: optional, but the

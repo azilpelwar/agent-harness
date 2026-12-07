@@ -18,6 +18,25 @@ needs, and every slice has a standard story card.
   light when there is no preference; `watchSystemTheme()` re-themes the open app when the OS switches, while the user
   has not picked one; `ThemeToggle` stays in sync and picking the system's own theme returns to following it;
   `/scaffold` writes `web/e2e/theme.spec.ts` for all of it.
+- **Device capture, real-time code, ML and evals** (from a gap review of camera, on-device ML and LLM apps):
+  `CAP_MEDIA` gains `camera` / `microphone` (permission on a user action, one message per `getUserMedia` error,
+  secure-context check, tracks always stopped, framework-free real-time core with synthetic-input tests, fake-device
+  Playwright setup with recorded fixtures); `CAP_ML=browser|server`; `harness/rules/evals.md` (human-owned ground
+  truth in `evals/ground-truth/`, denied to agents and refused by the auto checkpoint; results in `evals/results/`;
+  thresholds only from the spec; no tuning to single items).
+- Audit statuses `needs-human-data` (proof needs data only the human has; never synthesised) and `manual-pending`
+  (hardware-only checks with a written procedure; only the human records the result).
+- Immersive screens (declared in SCREENS.md): skip the page shell, keep tokens, kit, one primary action, a visible way
+  back and both themes.
+- Security headers per capability (WASM, workers, blob media, `Permissions-Policy` for camera and microphone),
+  self-hosted model and WASM files; a Deployment section (env-only differences, one origin, HTTPS off localhost, health
+  without secrets, stateless containers) and `scripts/smoke.sh <url>` for the human's post-deploy check.
+- LLM: scripted fake with hostile outputs, code-side bounds on consequential values, concurrency cap, usage counters in
+  the database, one provider plus the spec's fallback by default, a note on running local models natively.
+- `make check` scans for secrets and un-ignored env files; auto mode may never create accounts, open tunnels, change
+  DNS or spend money.
+### Fixed
+- The auto checkpoint refused `.env.example` (its env-file guard matched it).
 - Story cards: `docs/stories/README.md` (format), one `ST-nn` card per slice and screen from `/spec-to-plan`;
   `scripts/story-check.sh` (in `make check`) for card format, spec-id coverage, named tests and done cards' tests.
 ### Changed

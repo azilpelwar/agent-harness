@@ -45,7 +45,9 @@
       "Bash(git add:*)",
       "Bash(git reset --hard:*)",
       "Read(./.env)",
-      "Edit(./test/human/**)"
+      "Edit(./test/human/**)",
+      "Edit(./evals/ground-truth/**)",
+      "Write(./evals/ground-truth/**)"
     ]
   },
   "hooks": {

@@ -63,11 +63,15 @@ case "${1:-}" in
       echo "▶ no package.json yet (before /scaffold): skipping make check"
     fi
     git add -A
+    if git diff --cached --name-only | grep -qE '^evals/ground-truth/'; then
+      git reset -q
+      die "changes under evals/ground-truth/ (the human's labelled data). Auto mode may never create or edit ground truth."
+    fi
     if git diff --cached --name-only | grep -q '^test/human/'; then
       git reset -q
       die "changes under test/human/ (the human's own tests). Auto mode may not touch them; revert those changes."
     fi
-    if git diff --cached --name-only | grep -qE '(^|/)\.env(\.[^/]*)?$'; then
+    if git diff --cached --name-only | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -qvE '\.env\.(example|sample|template)$'; then
       git reset -q
       die "a .env file is staged. Add it to .gitignore; secrets are never committed."
     fi
