@@ -26,6 +26,13 @@ checkpoint; UI-only parts apply only when the project has a UI.
   shared UI pieces) selects everything. `make check` defaults to `CHECK_SCOPE=affected` for a slice's gate; full runs
   happen at the end of every wave, after `FULL_EVERY` (3) commits without one, before `/redteam`, `/spec-audit` and
   `/release`, and in CI. An affected pass never counts as a full pass. The Stop hook uses the same selection.
+- **Background full verify after every slice** (`scripts/verify-full.sh`). Right after a slice's affected gate
+  passes, the full suite runs on a frozen snapshot of exactly that code (a commit object of the working tree, in its
+  own git worktree, `app_verify` databases and `VERIFY_*_PORT`s) while the reply is written or the next step starts.
+  Every step begins with `verify-full.sh wait`, and the auto-mode checkpoint waits for the previous verify and starts
+  the next, so nothing is committed on top of unverified code. A failure is fixed first, against the slice that caused
+  it; until then `make check` runs the full suite. A verify whose runner died counts as failed. A passing verify also
+  fills the main tree's full-pass cache, so `/redteam`, `/spec-audit` and `/release` full runs are instant on the same code.
 - **Return check per subagent.** `/slice` step 4b and `/wave` step 3b: as each subagent comes back, a quick check
   (only its files, its tests pass once, its interface exists, nothing skipped or loosened) before the full gate.
 - **Tiered subagent models** (`harness/rules/models.md`). Only families in `MODEL_TIERS` (`harness.env`, strongest

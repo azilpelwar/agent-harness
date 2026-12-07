@@ -31,7 +31,8 @@ Write all code now; do not copy from elsewhere (except the design-system files f
 8. `Dockerfile`: multi-stage, `node:22-alpine`, `npm ci`, build, run as non-root `node` user, `CMD ["node","dist/server.js"]`.
 9. `docker-compose.yml`:
    - `db`: `postgres:16-alpine`, env `POSTGRES_USER/PASSWORD/DB=app`, healthcheck `pg_isready -U app`,
-     named volume, init script `docker/db-init.sql` creating database `app_test`, **no host port** (a reviewer's
+     named volume, init script `docker/db-init.sql` creating databases `app_test` and `app_verify` (the background
+     full verify's own database, `scripts/verify-full.sh`), **no host port** (a reviewer's
      machine may already run Postgres on 5432).
    - `app`: build `.`, ports `3000:3000`, env with the committed defaults above,
      `depends_on: db: condition: service_healthy`, healthcheck hitting the health route, `restart: unless-stopped`.
@@ -68,11 +69,12 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     the kit's loading, error and success patterns.
 15. `web/src/pages/Home.test.tsx`: loading, error and success states with the client mocked.
 16. Playwright: `web/playwright.config.ts` with two `webServer`s it starts itself, the API (`npm run dev` in the
-    repo root, `PORT=$E2E_API_PORT`, `DATABASE_URL=postgres://app:app@localhost:<DB_DEV_PORT>/app_e2e`) and the web
+    repo root, `PORT=$E2E_API_PORT`, `DATABASE_URL=process.env.E2E_DATABASE_URL ??
+    postgres://app:app@localhost:<DB_DEV_PORT>/app_e2e`) and the web
     dev server (`vite --port $E2E_WEB_PORT --strictPort`, its `/api` proxy pointed at `E2E_API_PORT`), ports read from
     `process.env` with the `harness.env` values as defaults (3100 / 5174), **`reuseExistingServer: false`** (a
     leftover server would serve old code or the wrong database; `scripts/e2e-ports.sh` clears or reports one before
-    each run), `workers: Number(process.env.E2E_WORKERS ?? 1)`, chromium only. Add `app_e2e` to `docker/db-init.sql`.
+    each run), `workers: Number(process.env.E2E_WORKERS ?? 1)`, chromium only. Add `app_e2e` and `app_verify_e2e` to `docker/db-init.sql`.
     `web/e2e/helpers/layout.ts`: `expectNoOverflow(page)`, which asserts
     `document.documentElement.scrollWidth <= clientWidth` and lists the widest offending elements in the failure
     message, and `VIEWPORTS` (default `[{ width: 375, height: 800 }, { width: 1280, height: 800 }]`; use the

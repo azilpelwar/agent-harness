@@ -213,6 +213,12 @@ while :; do
   done
 done
 
+if ! ./scripts/verify-full.sh wait; then
+  say "Fixing the last checkpoint's failed full verify"
+  run_claude "fix-verify" "" "Do not run a new step. The last checkpoint failed its background full verify: read ./scripts/verify-full.sh status and its log, fix the failure (record it in RUN.md against the step that caused it), gate with make check (full while the verify is failed), and checkpoint."
+  sessions=$((sessions + 1)); sweep_checkpoint "verify fix" || true
+  ./scripts/verify-full.sh wait || die "the full verify still fails after a fix session; see .harness/verify/. Run again to retry." 4
+fi
 if [ ! -f docs/auto/REPORT.md ]; then
   say "Report"
   run_claude "99-report" "" "Every step in STATE.md is done or skipped: run phase 4 only."

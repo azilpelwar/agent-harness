@@ -15,7 +15,8 @@ parallel, own every shared file and every DB/test run, and gate each result exac
 account's token limits: more than that runs the limit out mid-wave and every task stalls together. If a wave has more
 items than the cap, run it in batches of `MAX_PARALLEL`.
 
-0. **Pick and check the wave.** Read `MAX_PARALLEL` from `harness.env`. Read the wave's items in docs/PLAN.md. Check
+0. **Previous work green.** `./scripts/verify-full.sh wait`; a failed verify is fixed first (`/slice` step 1).
+   **Pick and check the wave.** Read `MAX_PARALLEL` from `harness.env`. Read the wave's items in docs/PLAN.md. Check
    that every item's dependencies are marked done, and that no two items write the same file (other than the shared
    files you keep). If two items overlap, move the later one to the next wave in PLAN.md and say so. A wave of one
    item is just `/slice <name>` or `/ui-slice <screen>`: run that instead.
@@ -47,8 +48,9 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
      test, and logged in `.harness/shared-findings.md` (`file · problem · fixed in <wave/step> · test`). Shared
      fixes go in before the next wave or group starts, never left for later items to rediscover.
    - Fix every check failure and every other high and medium finding, with a test for each finding, rerunning only
-     the affected tests while you fix. When all fixes are in, run `CHECK_SCOPE=full make check` once: the end of a
-     wave is always a full run, since several items changed at once.
+     the affected tests while you fix. When all fixes are in, run `make check` once (several items changed, so the
+     selector usually picks everything), then `./scripts/verify-full.sh start` so the whole suite also runs on
+     exactly this wave's code before anything is committed on top.
 6. Update docs/API.md, docs/PLAN.md (mark each item and the wave done), CR checklist ticks, and each item's
    docs/SPEC-AUDIT.md rows (honest statuses, as in `/slice` step 7).
 7. Do not commit. Start the reply with the review flag at the highest level any item needs (🔴 if any touches auth,

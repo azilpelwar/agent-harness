@@ -14,7 +14,10 @@ own the plan, the shared files, every DB/test run, the join and the review.
    the first one in PLAN.md order and say which ones are next: each slice gets its own run, commit and `/clear`.
    If they are in the same wave of the Parallel plan, say "run `/wave <n>`" instead: it builds them in parallel.
    Several slices in one context run out of room, get compacted and lose detail.
-1. Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
+1. `./scripts/verify-full.sh wait`: the previous step's background full verify must be green. If it failed, fix
+   that first (it belongs to the previous step), gate the fix with `make check` (it runs the full suite while a
+   verify is failed), and only then start this slice.
+   Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
    it and the `## CR integration` checklist items for this slice: they are part of the slice's scope and tests.
 2. **Task split (no code yet).** List the slice's tasks, each with the exact files it owns (creates or edits).
    Typical tasks: (a) migration `migrations/NNN_<module>.sql` (next free number), (b) tests `test/<module>.test.ts`
@@ -65,6 +68,9 @@ own the plan, the shared files, every DB/test run, the join and the review.
    `FULL_EVERY` commits passed without a full run. A green `make check` on unchanged code is never repeated (the
    pass cache returns at once). Every new test file starts with `// @covers <module>[, <module>...]` naming each
    module it exercises beyond its own, so the selector finds it.
+   Then start the background full verify: `./scripts/verify-full.sh start`. It runs every test on a frozen
+   snapshot of exactly this code, in its own worktree, databases and ports, while you write the reply (and, in auto
+   mode, while the next step starts). Nothing is committed on top of this slice until it passes.
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
    Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):

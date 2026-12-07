@@ -106,7 +106,8 @@ Use subagents in parallel when their write sets don't overlap, never more than `
   "Shared files" in AGENTS.md plus new migration numbers (assign them up front), `web/src/router.tsx`,
   `docs/API.md`, `CHANGELOG.md`, `STATE.md` and the logs. Only the orchestrator runs `make check` and touches the database.
 - Subagent models follow `harness/rules/models.md`: only `MODEL_TIERS` families, your tier or one below.
-- After a parallel group, one gating `CHECK_SCOPE=full make check` and then one checkpoint for the group (the checkpoint reuses that
+- After a parallel group, one gating `make check` and then one checkpoint for the group (it starts the background
+  full verify of the group's code) (the checkpoint reuses that
   pass; never run the suite twice on the same code).
 - A bug in a shared file or component found while reviewing one item is fixed once, by the orchestrator, before the
   next group starts, and logged in `.harness/shared-findings.md` (`/wave` step 5).

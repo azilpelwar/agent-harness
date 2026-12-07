@@ -33,6 +33,12 @@ has_script() { node -e "process.exit((require('./$1/package.json').scripts||{})[
 
 AFF_PASS_FILE=.harness/check-pass-affected
 scope="${CHECK_SCOPE:-affected}"
+# A failed background full verify (scripts/verify-full.sh) means the last slice broke something its narrow gate missed:
+# the next gate is full until that is fixed, and a full pass clears it.
+if [ "$scope" = "affected" ] && [ -x scripts/verify-full.sh ] && ./scripts/verify-full.sh status 2>/dev/null | grep -q '^fail'; then
+  echo "▶ the last background full verify failed: running the full suite until it is green"; scope=full
+fi
+
 fp_start="$(./scripts/fingerprint.sh 2>/dev/null || true)"
 cached() { [ "${FORCE:-0}" != "1" ] && [ -n "$fp_start" ] && [ -f "$1" ] && [ "$(head -1 "$1")" = "$fp_start" ]; }
 if cached "$PASS_FILE" || { [ "$scope" = "affected" ] && cached "$AFF_PASS_FILE"; }; then
@@ -155,6 +161,7 @@ if [ -n "$fp_start" ] && [ "$fp_start" = "$fp_end" ]; then
   if [ "$scope" = "full" ]; then
     printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$PASS_FILE"
     git rev-parse -q --verify HEAD > .harness/full-pass-commit 2>/dev/null || rm -f .harness/full-pass-commit
+    [ -x scripts/verify-full.sh ] && ./scripts/verify-full.sh clear-failure
   else
     printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$AFF_PASS_FILE"
   fi

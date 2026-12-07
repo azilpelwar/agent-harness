@@ -26,7 +26,9 @@ alwaysApply: true
   ```
   ✅ Ready to commit
   Changed: <one line per file or area>
-  Checks: make check green (<test count> tests)
+  Checks: make check green (<test count> tests, <affected|full> scope)
+  Full suite: <running in the background on this exact code: wait for ✅ from ./scripts/verify-full.sh wait before
+              committing | passed>
   Not delivered: <audit ids and status touched by this step that are not `delivered`, or "none">
   Suggested message: <type(scope): summary>
 

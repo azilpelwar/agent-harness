@@ -11,7 +11,8 @@ Build ONE screen from docs/SCREENS.md, following `harness/rules/ui.md` (behaviou
 `harness/rules/design-system.md` (look).
 If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
 
-1. Re-read the screen in docs/SCREENS.md: route, API calls, states, user actions. Check that every API call it
+1. `./scripts/verify-full.sh wait` (as in `/slice` step 1: a failed verify is fixed before anything else).
+   Re-read the screen in docs/SCREENS.md: route, API calls, states, user actions. Check that every API call it
    needs is already built and tested (its `/slice` is done in docs/PLAN.md). If not, stop and say which slice is missing.
 2. Add the request/response types to `web/src/api/types.ts` exactly as in docs/API.md, and a TanStack Query hook
    per call in `web/src/hooks/`.
@@ -35,7 +36,10 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    tests while you fix (`npx --prefix web vitest related <files> --run`,
    `npx --prefix web playwright test e2e/<screen>.spec.ts`). Do not weaken tests to pass.
 6. When all fixes are in, run `make check` once more: that run is the gate (affected scope: this screen's tests
-   and every test the change reaches; everything if a shared component, hook or style changed). If the screen is SPEC.md's reference
+   and every test the change reaches; everything if a shared component, hook or style changed).
+   Then start the background full verify: `./scripts/verify-full.sh start`. It runs every test on a frozen
+   snapshot of exactly this code, in its own worktree, databases and ports, while you write the reply (and, in auto
+   mode, while the next step starts). Nothing is committed on top of this slice until it passes. If the screen is SPEC.md's reference
    screen for a prototype or mock, compare its screenshot with the prototype at every spec viewport and theme and
    fix the differences now, before other screens copy its layout.
 7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen

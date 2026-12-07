@@ -46,8 +46,15 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
   `CHECK_SCOPE=affected`: static checks in full, plus the tests the change can reach since the last full pass
   (`scripts/affected-tests.sh`: the module's own tests, tests of modules that import it, tests and specs whose
   `@covers` header names it; anything shared, such as migrations, `src/` outside a module, test helpers, configs,
-  lockfiles, shared UI pieces, means everything). Full runs (`CHECK_SCOPE=full`): at the end of every wave, after
-  `FULL_EVERY` commits without one, before `/redteam`, `/spec-audit` and `/release`, and in CI.
+  lockfiles, shared UI pieces, means everything).
+- **Background full verify after every slice, so nothing slips.** As soon as a slice's affected gate passes, the
+  coordinator runs `./scripts/verify-full.sh start`: the whole suite on a frozen snapshot of exactly that code
+  (own worktree, `app_verify` databases, `VERIFY_*_PORT`s), while the reply is written or the next step starts.
+  Nothing is committed on top until it is green: every step starts with `./scripts/verify-full.sh wait`, and the
+  auto-mode checkpoint waits for it. If it fails, the failure is fixed first, against the slice that caused it, and
+  `make check` stays full until it passes. So a miss is never found a slice later. Synchronous full runs
+  (`CHECK_SCOPE=full`) still happen before `/redteam`, `/spec-audit` and `/release` (cached when the verify
+  already passed on the same code), after `FULL_EVERY` commits without a full pass, and in CI.
 - **`@covers` headers.** Every test file and e2e spec starts with `// @covers <module or Screen>[, ...]` naming what
   it exercises beyond its own module (API test) or screen (e2e: also every API module the screen calls). When
   unsure, list more: a missing name can hide a break until the next full run; an extra name only costs a rerun.
