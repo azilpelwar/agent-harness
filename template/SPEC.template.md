@@ -61,7 +61,8 @@ Error shape, pagination style, id format, money and time formats, if they differ
 |---|---|---|---|---|---|
 
 Per screen: what the user can do; loading / empty / error / success states; form fields with limits. Viewports
-and themes it must support. A prototype or mock, if any (path), and whether pixel baselines are wanted.
+it must support. Themes: light and dark following the system setting (light when there is none), with a toggle,
+unless you say otherwise here. A prototype or mock, if any (path), and whether pixel baselines are wanted.
 
 ## 8. LLM behaviour (if LLM = yes)
 

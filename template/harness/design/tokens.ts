@@ -87,13 +87,37 @@ export function getAppliedTheme(): ThemeName {
   return v === 'light' || v === 'dark' ? v : getSystemTheme();
 }
 
-/** Set <html data-theme>, remember the choice, and notify non-React listeners (charts). */
-export function applyTheme(theme: ThemeName): void {
+function setThemeAttribute(theme: ThemeName): void {
   document.documentElement.setAttribute('data-theme', theme);
+  window.dispatchEvent(new CustomEvent<ThemeName>('themechange', { detail: theme }));
+}
+
+/**
+ * The user picked a theme with the toggle. Picking the theme the system already uses clears the stored choice, so
+ * the app goes back to following the system setting; picking the other one is remembered.
+ * Notifies non-React listeners (charts) with a `themechange` event.
+ */
+export function applyTheme(theme: ThemeName): void {
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    if (theme === getSystemTheme()) window.localStorage.removeItem(THEME_STORAGE_KEY);
+    else window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // storage blocked: the choice lasts for this page view
   }
-  window.dispatchEvent(new CustomEvent<ThemeName>('themechange', { detail: theme }));
+  setThemeAttribute(theme);
+}
+
+/**
+ * Follow the system setting live: while the user has no stored choice, an OS switch between light and dark
+ * (prefers-color-scheme) re-themes the open app. No system preference, or no matchMedia: light.
+ * Call once at startup (main.tsx). Returns a function that stops listening.
+ */
+export function watchSystemTheme(): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onChange = () => {
+    if (readStoredTheme() === null) setThemeAttribute(mq.matches ? 'dark' : 'light');
+  };
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
 }

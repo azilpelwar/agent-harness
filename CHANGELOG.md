@@ -14,6 +14,10 @@ needs, and every slice has a standard story card.
   storage adapter, worker, realtime); the Makefile and hooks skip Postgres when `CAP_DB=none`.
 - `harness/rules/llm.md` and `harness/rules/media.md`; LLM and media blocks in the feature-specific attacks;
   `make eval` for live LLM evals (never part of `make check`).
+- **Light and dark themes for every UI** (`UI_THEMES=both`, default): first load follows `prefers-color-scheme`,
+  light when there is no preference; `watchSystemTheme()` re-themes the open app when the OS switches, while the user
+  has not picked one; `ThemeToggle` stays in sync and picking the system's own theme returns to following it;
+  `/scaffold` writes `web/e2e/theme.spec.ts` for all of it.
 - Story cards: `docs/stories/README.md` (format), one `ST-nn` card per slice and screen from `/spec-to-plan`;
   `scripts/story-check.sh` (in `make check`) for card format, spec-id coverage, named tests and done cards' tests.
 ### Changed

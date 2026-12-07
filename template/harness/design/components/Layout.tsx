@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { applyTheme, getAppliedTheme, type ThemeName } from '../../design/tokens';
 
@@ -21,6 +21,12 @@ export function BrandMark({ size = 32, icon = 'home' }: { size?: number; icon?: 
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<ThemeName>(() => getAppliedTheme());
+  // Stay in step when the theme changes elsewhere (the system setting while following it, another toggle).
+  useEffect(() => {
+    const onTheme = (e: Event) => setTheme((e as CustomEvent<ThemeName>).detail);
+    window.addEventListener('themechange', onTheme);
+    return () => window.removeEventListener('themechange', onTheme);
+  }, []);
   const next: ThemeName = theme === 'dark' ? 'light' : 'dark';
   return (
     <button

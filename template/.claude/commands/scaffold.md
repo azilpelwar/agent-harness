@@ -76,7 +76,9 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     `web/tailwind.preset.cjs`, `harness/design/tokens.ts` → `web/src/design/tokens.ts`,
     `harness/design/components/*` → `web/src/components/ui/`. `web/tailwind.config.cjs` uses the preset;
     `web/src/index.css` starts with `@import './styles/tokens.css';` then the three `@tailwind` directives.
-    `main.tsx` imports `@fontsource/inter/400.css`, `@fontsource/inter/500.css` and `./index.css`.
+    `main.tsx` imports `@fontsource/inter/400.css`, `@fontsource/inter/500.css` and `./index.css`, and calls
+    `watchSystemTheme()` from `src/design/tokens.ts` once (light and dark follow the system live; skip it and the
+    toggle only when `UI_THEMES=light`).
     `web/index.html` gets the no-flash theme script from the rule's "App shell" section.
 14. `web/src/`: `main.tsx`, `router.tsx` (one route per screen, plus a not-found route), `api/client.ts` and
     `api/types.ts` (see ui.md), a `QueryClientProvider`, the app shell built from the kit's `AppShell` (brand
@@ -97,6 +99,10 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     viewports SPEC.md names instead, if it names any). Every screen spec runs it at each viewport.
     `web/e2e/home.spec.ts`: home page loads, shows "ok" from /health, axe scan has no serious/critical violations,
     `expectNoOverflow` at every viewport, screenshot to `../.harness/screenshots/home.png`.
+    `web/e2e/theme.spec.ts` (unless `UI_THEMES=light`): with `colorScheme: 'dark'` the page loads dark
+    (`html[data-theme="dark"]`), with `'light'` and with `'no-preference'` it loads light; `page.emulateMedia`
+    switching the scheme while open re-themes the page; the toggle switches theme, the choice survives a reload, and
+    toggling back to the system's theme follows the system again; axe passes in both themes.
 17. `web/Dockerfile`: multi-stage, build with `node:22-alpine`, serve `dist/` with `nginx:alpine`.
     `web/nginx.conf`: SPA fallback (`try_files $uri /index.html`) and `location /api/ { proxy_pass http://app:3000/; }`.
 18. `docker-compose.yml`: add `web` (build `./web`, ports `8080:80`, `depends_on: app: condition: service_healthy`).
