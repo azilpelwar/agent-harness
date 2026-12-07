@@ -1,7 +1,13 @@
 /**
- * Tailwind preset for the design tokens. Copied to web/tailwind.preset.cjs by /scaffold and used from
- * web/tailwind.config.cjs:
+ * Tailwind theme for the design tokens. Copied to web/tailwind.preset.cjs by /scaffold.
  *
+ * Tailwind 4 (default), in web/src/index.css:
+ *   @import 'tailwindcss';
+ *   @import './styles/tokens.css';
+ *   @config '../tailwind.preset.cjs';
+ *   @plugin '@tailwindcss/forms';
+ *
+ * Tailwind 3.4 (older projects), in web/tailwind.config.cjs:
  *   module.exports = {
  *     presets: [require('./tailwind.preset.cjs')],
  *     content: ['./index.html', './src/**\/*.{ts,tsx}'],

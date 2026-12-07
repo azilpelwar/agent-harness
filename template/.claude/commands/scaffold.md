@@ -76,20 +76,22 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 12. `web/package.json` (type: module) with scripts: `dev` (vite), `build` (tsc -b && vite build), `preview`,
     `lint`, `typecheck` (tsc --noEmit), `test` (vitest run), `e2e` (playwright test). Install the Frontend profile.
     The root `format` / `format:check` scripts cover `web/` too (one Prettier config for the repo).
-13. Vite + React + TypeScript (strict) + Tailwind (with `@tailwindcss/forms`). `vite.config.ts` proxies `/api` →
+13. Vite + React + TypeScript (strict) + Tailwind 4 (`tailwindcss@^4` with `@tailwindcss/vite` in `vite.config.ts`, plus
+    `@tailwindcss/forms`). Install current versions (`npm install <pkg>@latest`), never older majors. `vite.config.ts` proxies `/api` →
     `http://localhost:3000` (rewriting away the `/api` prefix) so the browser never needs CORS, and maps the
     `@/` alias to `src/`. Vitest with jsdom + Testing Library setup.
     **Design system** (read `harness/rules/design-system.md`): copy, do not rewrite,
     `harness/design/tokens.css` → `web/src/styles/tokens.css`, `harness/design/tailwind.preset.cjs` →
     `web/tailwind.preset.cjs`, `harness/design/tokens.ts` → `web/src/design/tokens.ts`,
-    `harness/design/components/*` → `web/src/components/ui/`. `web/tailwind.config.cjs` uses the preset;
-    `web/src/index.css` starts with `@import './styles/tokens.css';` then the three `@tailwind` directives.
+    `harness/design/components/*` → `web/src/components/ui/`. `web/src/index.css` is exactly:
+    `@import 'tailwindcss';` `@import './styles/tokens.css';` `@config '../tailwind.preset.cjs';`
+    `@plugin '@tailwindcss/forms';` (one per line; no `tailwind.config.*` or PostCSS config needed).
     `main.tsx` imports `@fontsource/inter/400.css`, `@fontsource/inter/500.css` and `./index.css`, and calls
     `watchSystemTheme()` from `src/design/tokens.ts` once (light and dark follow the system live; skip it and the
     toggle only when `UI_THEMES=light`).
     `web/index.html` gets the no-flash theme script from the rule's "App shell" section.
 14. `web/src/`: `main.tsx`, `router.tsx` (one route per screen, plus a not-found route), `api/client.ts` and
-    `api/types.ts` (see ui.md), a `QueryClientProvider`, the app shell built from the kit's `AppShell` (brand
+    `api/types.ts` (see ui.md), a `QueryClientProvider` and the kit's `ToastProvider`, the kit's `ErrorPage` as the router's error element, the app shell built from the kit's `AppShell` (brand
     with the app's name from SPEC.md, nav from docs/SCREENS.md, logout as a ghost button), and a placeholder
     `pages/Home.tsx` in a `PageShell` that calls `GET /health` through the client and shows the result with
     the kit's loading, error and success patterns.
