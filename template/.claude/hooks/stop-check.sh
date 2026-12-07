@@ -35,7 +35,14 @@ log=.harness/last-check.log
   fi
   tests=0
   if docker compose ps --status running -q db 2>/dev/null | grep -q .; then
-    echo "== tests"; npm test --silent; tests=$?
+    sel="$(./scripts/affected-tests.sh 2>/dev/null || echo FULL)"
+    if printf '%s\n' "$sel" | grep -q '^FULL'; then
+      echo "== tests (all: $(printf '%s\n' "$sel" | sed -n 's/^FULL //p'))"; npm test --silent; tests=$?
+    else
+      api="$(printf '%s\n' "$sel" | sed -n 's/^API *//p')"
+      if [ -n "$api" ]; then echo "== tests (affected: $api)"; npm test --silent -- $api; tests=$?
+      else echo "== tests: none affected"; fi
+    fi
   else
     echo "== tests skipped (db not running: docker compose up -d db)"
   fi

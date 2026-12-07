@@ -236,7 +236,10 @@ Rule of thumb: whenever you find yourself checking something by hand, turn it in
 **Speed.** `make check` runs independent checks in parallel, logs each phase's duration to `.harness/timings.log`, and
 reuses its last full pass when nothing changed (fingerprint of the working tree, installed deps and env, from
 `scripts/fingerprint.sh`), so the Stop hook and auto-mode checkpoints never re-run a green suite on the same code.
-`FORCE=1 make check` runs everything; `/release` and CI always do.
+A slice's gate runs only the tests its change can reach (`scripts/affected-tests.sh`); full runs come at the end of
+each wave, every `FULL_EVERY` commits, and before red team, spec audit and release. `FORCE=1 CHECK_SCOPE=full make
+check` runs everything; `/release` and CI always do. Subagents use only the model families in `MODEL_TIERS`, at the
+coordinator's tier or one below (`harness/rules/models.md`).
 
 ## Scaling up autonomy
 

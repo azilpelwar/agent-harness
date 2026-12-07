@@ -40,11 +40,22 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
 - **Inner loop vs gate.** While fixing a failure or a review finding, rerun only what the change can affect:
   `npx vitest run test/<module>.test.ts` or `npx vitest related <changed files> --run`; web:
   `npx --prefix web vitest related <files> --run`, `npx --prefix web playwright test e2e/<screen>.spec.ts`
-  (or `--only-changed`). The full `make check` runs once when the fixes are in: it is the gate, and nothing is
+  (or `--only-changed`). `make check` runs once when the fixes are in: it is the gate, and nothing is
   checkpointed or handed over without it.
+- **A slice's gate runs affected tests; full runs catch the rest.** `make check` defaults to
+  `CHECK_SCOPE=affected`: static checks in full, plus the tests the change can reach since the last full pass
+  (`scripts/affected-tests.sh`: the module's own tests, tests of modules that import it, tests and specs whose
+  `@covers` header names it; anything shared, such as migrations, `src/` outside a module, test helpers, configs,
+  lockfiles, shared UI pieces, means everything). Full runs (`CHECK_SCOPE=full`): at the end of every wave, after
+  `FULL_EVERY` commits without one, before `/redteam`, `/spec-audit` and `/release`, and in CI.
+- **`@covers` headers.** Every test file and e2e spec starts with `// @covers <module or Screen>[, ...]` naming what
+  it exercises beyond its own module (API test) or screen (e2e: also every API module the screen calls). When
+  unsure, list more: a missing name can hide a break until the next full run; an extra name only costs a rerun.
+  An e2e spec without a header runs for every API change.
 - **Never rerun a green suite on unchanged code.** `make check` reuses its last full pass when the fingerprint is
   unchanged (working tree incl. untracked files, installed deps, Node, SKIP_E2E, .env), and the Stop hook and the
-  auto-mode checkpoint use the same cache. Any edit reruns everything. `/release` and CI use `FORCE=1`.
+  auto-mode checkpoint use the same cache. An affected pass never counts as a full pass. `/release` and CI use
+  `FORCE=1 CHECK_SCOPE=full`.
 - **E2E in parallel.** `E2E_WORKERS` in `harness.env` (default 1). Raise it only when every e2e spec creates its own
   data (unique names/emails per test) and never depends on another spec's rows; read-only apps can raise it at once.
 

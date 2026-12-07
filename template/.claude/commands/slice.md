@@ -24,7 +24,9 @@ own the plan, the shared files, every DB/test run, the join and the review.
    plugins, config, docs/PLAN.md, docs/DECISIONS.md). Two tasks may run in parallel only if their file lists do not
    overlap. Write the module's public interface (exported function names and types, error codes used) into the
    task prompts so parallel tasks agree on it.
-   Never launch more than `MAX_PARALLEL` subagents at once (`harness.env`, default 5).
+   Never launch more than `MAX_PARALLEL` subagents at once (`harness.env`, default 5). Pick each task's model and
+   write its brief per `harness/rules/models.md` (allowed families only; your tier or one below; a full brief for
+   a lighter model).
 3. **Wave 1 — red.** In ONE message, launch subagents (Task tool) for the migration (a) and the tests (b), plus the
    docs task (d) if the API needs no change from the plan. Each prompt: the slice name, its PLAN.md/API.md
    sections, the files it owns, "edit only these files", and the rules: `AGENTS.md`, `harness/rules/correctness.md`,
@@ -34,6 +36,10 @@ own the plan, the shared files, every DB/test run, the join and the review.
 4. **Wave 2 — green.** Launch the implementation subagent(s) (c) in ONE message, giving them the test file path.
    Meanwhile, register routes and add any error codes yourself (shared files), plus a stub entry in any other
    registry or index the module must appear in (AGENTS.md "Shared files"), so the code is reachable the moment it exists.
+4b. **Return check, as each subagent comes back** (a minute each, before the next round starts, not after all of
+   them): `git status --short` shows only the files it was given; the tests it says it ran pass when you run that
+   file once; the interface names it reports exist with the agreed signatures; no `.skip`/`.only`/`.todo` and no
+   test assertion loosened. A miss goes straight back to that subagent with the exact problem.
 5. **Join and validation gate (mandatory — the result must be at least as good as a single-agent run).**
    Subagent summaries are claims, not evidence. For EVERY subagent task:
    - Read its full diff (`git diff` + new files), never just its summary.
@@ -54,8 +60,11 @@ own the plan, the shared files, every DB/test run, the join and the review.
    `harness/rules/security.md` and `harness/rules/correctness.md`: ownership in every query? transactions? input
    limits? Fix every check failure and every high and medium finding, adding a test for each finding; while fixing,
    rerun only the affected tests (`harness/rules/testing.md`, "Inner loop vs gate"). When all fixes are in, run
-   `make check` once more: that run is the gate. A green `make check` on unchanged code is never repeated (the pass
-   cache returns at once).
+   `make check` once more: that run is the gate. It tests the slice's own tests plus every test its changes can
+   reach (`CHECK_SCOPE=affected`, `scripts/affected-tests.sh`), and everything when a shared file changed or
+   `FULL_EVERY` commits passed without a full run. A green `make check` on unchanged code is never repeated (the
+   pass cache returns at once). Every new test file starts with `// @covers <module>[, <module>...]` naming each
+   module it exercises beyond its own, so the selector finds it.
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
    Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):

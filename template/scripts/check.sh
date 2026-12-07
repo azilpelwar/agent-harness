@@ -3,6 +3,13 @@
 #
 #   ./scripts/check.sh            (what `make check` runs)
 #   FORCE=1 ./scripts/check.sh    ignore the pass cache (/release, fresh-clone proof and CI always run fresh)
+#   CHECK_SCOPE=full ./scripts/check.sh   every test (default from harness.env: affected)
+#
+# Scope. `affected` (a slice's or screen's gate): static checks run in full, tests only where the change can reach
+# them (scripts/affected-tests.sh: the slice's own tests, tests of modules that import it, specs that cover it;
+# anything shared → everything). `full`: every test. Full runs happen at the end of each wave, every FULL_EVERY
+# commits (harness.env), whenever the selector sees a shared change, before /redteam, /spec-audit and /release,
+# and in CI. An affected pass never counts as a full pass.
 #
 # Pass cache: when the last full pass had the same fingerprint (scripts/fingerprint.sh: working tree incl. untracked
 # files, installed deps, Node version, SKIP_E2E, .env hash), nothing that could change the result has changed, so the
@@ -24,11 +31,32 @@ PASS_FILE=.harness/check-pass
 has_web=0; [ -f web/package.json ] && has_web=1
 has_script() { node -e "process.exit((require('./$1/package.json').scripts||{})['$2']?0:1)" 2>/dev/null; }
 
+AFF_PASS_FILE=.harness/check-pass-affected
+scope="${CHECK_SCOPE:-affected}"
 fp_start="$(./scripts/fingerprint.sh 2>/dev/null || true)"
-if [ "${FORCE:-0}" != "1" ] && [ -n "$fp_start" ] && [ -f "$PASS_FILE" ] && [ "$(head -1 "$PASS_FILE")" = "$fp_start" ]; then
-  echo "✅ all checks passed (cached: nothing changed since the full pass at $(sed -n 2p "$PASS_FILE"); FORCE=1 to rerun)"
+cached() { [ "${FORCE:-0}" != "1" ] && [ -n "$fp_start" ] && [ -f "$1" ] && [ "$(head -1 "$1")" = "$fp_start" ]; }
+if cached "$PASS_FILE" || { [ "$scope" = "affected" ] && cached "$AFF_PASS_FILE"; }; then
+  f="$PASS_FILE"; cached "$PASS_FILE" || f="$AFF_PASS_FILE"
+  echo "✅ all checks passed (cached: nothing changed since the $( [ "$f" = "$PASS_FILE" ] && echo full || echo affected) pass at $(sed -n 2p "$f"); FORCE=1 to rerun)"
   printf '%s · check (cached) · 0 · pass\n' "$(date -u +%FT%TZ)" >> "$TIMINGS"
   exit 0
+fi
+
+# Test selection for the affected scope.
+api_sel="ALL" web_sel="ALL" e2e_sel="ALL"
+if [ "$scope" = "affected" ]; then
+  sel="$(./scripts/affected-tests.sh)"
+  if printf '%s\n' "$sel" | grep -q '^FULL'; then
+    echo "▶ scope: full ($(printf '%s\n' "$sel" | sed -n 's/^FULL //p'))"; scope=full
+  else
+    api_sel="$(printf '%s\n' "$sel" | sed -n 's/^API *//p')"
+    web_sel="$(printf '%s\n' "$sel" | sed -n 's/^WEB *//p')"
+    e2e_sel="$(printf '%s\n' "$sel" | sed -n 's/^E2E *//p')"
+    echo "▶ scope: affected (API: ${api_sel:-none} · web unit related to: ${web_sel:-none} · e2e: ${e2e_sel:-none})"
+    printf '%s\n' "$sel" | sed -n 's/^NOTE /  note: /p'
+  fi
+else
+  echo "▶ scope: full"
 fi
 
 failed=()
@@ -79,10 +107,16 @@ collect "${static[@]}"
 
 if [ ${#failed[@]} -eq 0 ]; then
   echo "▶ tests"
-  tests=(tests)
-  phase tests npm test --silent
-  if [ $has_web = 1 ]; then phase web-tests npm --prefix web test --silent; tests+=(web-tests); fi
-  collect "${tests[@]}"
+  tests=()
+  if [ "$api_sel" = "ALL" ]; then phase tests npm test --silent; tests+=(tests)
+  elif [ -n "$api_sel" ]; then phase tests npm test --silent -- $api_sel; tests+=(tests)
+  else echo "  - API tests: none affected"; fi
+  if [ $has_web = 1 ]; then
+    if [ "$web_sel" = "ALL" ]; then phase web-tests npm --prefix web test --silent; tests+=(web-tests)
+    elif [ -n "$web_sel" ]; then phase web-tests sh -c "cd web && npx vitest related --run --passWithNoTests $web_sel"; tests+=(web-tests)
+    else echo "  - web unit tests: none affected"; fi
+  fi
+  [ ${#tests[@]} -gt 0 ] && collect "${tests[@]}"
 fi
 
 if [ ${#failed[@]} -eq 0 ] && [ -f docs/SPEC-AUDIT.md ]; then
@@ -94,22 +128,35 @@ if [ ${#failed[@]} -eq 0 ] && [ $has_web = 1 ]; then
   if [ "${SKIP_E2E:-0}" = "1" ]; then
     echo "⚠️  web e2e skipped (SKIP_E2E=1)"
   else
-    echo "▶ web e2e + axe"
-    phase e2e-ports ./scripts/e2e-ports.sh; collect e2e-ports
-    if [ ${#failed[@]} -eq 0 ]; then phase e2e npm --prefix web run -s e2e; collect e2e; fi
+    if [ -z "$e2e_sel" ]; then
+      echo "▶ web e2e: no spec affected"
+    else
+      echo "▶ web e2e + axe ($([ "$e2e_sel" = "ALL" ] && echo all specs || echo "$e2e_sel"))"
+      phase e2e-ports ./scripts/e2e-ports.sh; collect e2e-ports
+      if [ ${#failed[@]} -eq 0 ]; then
+        if [ "$e2e_sel" = "ALL" ]; then phase e2e npm --prefix web run -s e2e
+        else phase e2e npm --prefix web run -s e2e -- ${e2e_sel//web\//}; fi
+        collect e2e
+      fi
+    fi
   fi
 fi
 
 total=$(( $(date +%s) - t0 ))
 if [ ${#failed[@]} -gt 0 ]; then
-  printf '%s · check (total) · %s · fail\n' "$(date -u +%FT%TZ)" "$total" >> "$TIMINGS"
+  printf '%s · check %s (total) · %s · fail\n' "$(date -u +%FT%TZ)" "$scope" "$total" >> "$TIMINGS"
   echo "❌ failed: ${failed[*]}  (${total}s; timings: $TIMINGS)"
   exit 1
 fi
-printf '%s · check (total) · %s · pass\n' "$(date -u +%FT%TZ)" "$total" >> "$TIMINGS"
+printf '%s · check %s (total) · %s · pass\n' "$(date -u +%FT%TZ)" "$scope" "$total" >> "$TIMINGS"
 # Cache the pass only if nothing changed while the checks ran (an edit mid-run must not inherit this pass).
 fp_end="$(./scripts/fingerprint.sh 2>/dev/null || true)"
 if [ -n "$fp_start" ] && [ "$fp_start" = "$fp_end" ]; then
-  printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$PASS_FILE"
+  if [ "$scope" = "full" ]; then
+    printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$PASS_FILE"
+    git rev-parse -q --verify HEAD > .harness/full-pass-commit 2>/dev/null || rm -f .harness/full-pass-commit
+  else
+    printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$AFF_PASS_FILE"
+  fi
 fi
-echo "✅ all checks passed (${total}s; timings: $TIMINGS)"
+echo "✅ all checks passed, $scope scope (${total}s; timings: $TIMINGS)"

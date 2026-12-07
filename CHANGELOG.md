@@ -20,6 +20,19 @@ checkpoint; UI-only parts apply only when the project has a UI.
 - **E2E server guard.** Playwright starts fresh servers (`reuseExistingServer: false`) on `E2E_API_PORT` /
   `E2E_WEB_PORT`; `scripts/e2e-ports.sh` stops leftovers from this repo and names any other process on those ports.
   `E2E_WORKERS` sets Playwright workers (default 1).
+- **Affected-test gates.** `scripts/affected-tests.sh` selects the tests a change can reach since the last full pass:
+  the module's own tests, tests of modules that import it (transitively), files whose `// @covers` header names it,
+  and screen specs by page name; any shared change (migrations, `src/` outside a module, helpers, configs, lockfiles,
+  shared UI pieces) selects everything. `make check` defaults to `CHECK_SCOPE=affected` for a slice's gate; full runs
+  happen at the end of every wave, after `FULL_EVERY` (3) commits without one, before `/redteam`, `/spec-audit` and
+  `/release`, and in CI. An affected pass never counts as a full pass. The Stop hook uses the same selection.
+- **Return check per subagent.** `/slice` step 4b and `/wave` step 3b: as each subagent comes back, a quick check
+  (only its files, its tests pass once, its interface exists, nothing skipped or loosened) before the full gate.
+- **Tiered subagent models** (`harness/rules/models.md`). Only families in `MODEL_TIERS` (`harness.env`, strongest
+  first; default `fable opus sonnet`) may run anything. The coordinator picks its own tier for judgment work
+  (reviews, product questions, 🔴 slices, re-runs) and at most one tier below for well-briefed build work, with a
+  six-part brief for a lighter model. `scripts/autopilot.sh` refuses `AUTOPILOT_MODEL` / `AUTOPILOT_SUBAGENT_MODEL`
+  outside the list. No model is hard-coded in harness instructions.
 - **Overflow check from day one.** `/scaffold` creates `web/e2e/helpers/layout.ts` (`expectNoOverflow`, `VIEWPORTS`);
   every screen's e2e spec runs it at each viewport.
 ### Changed

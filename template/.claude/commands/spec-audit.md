@@ -55,6 +55,7 @@ Audited at commit: `<short sha>` · <date> · data: <live | fixtures | mixed: wh
 
 ## Steps
 
+0. `CHECK_SCOPE=full make check` green first (every test, not only the last slice's).
 1. Start the app as a user would get it: `docker compose up -d --build`, with the real data sources and
    integrations configured (whatever `.env` provides), not the test fixtures. Write which data the run used in the
    `Audited at commit` line. If real data cannot be loaded at all, say so at the top of the reply: every row that

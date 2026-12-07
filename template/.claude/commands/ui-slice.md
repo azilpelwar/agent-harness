@@ -18,7 +18,8 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
 3. Write the tests first:
    - Component test `web/src/pages/<Screen>.test.tsx`: loading, empty, error (API error message shown, 401 → login)
      and success states, with `client.ts` mocked.
-   - E2E spec `web/e2e/<screen>.spec.ts`: the main user flow against the real API, one failure path, an axe scan
+   - E2E spec `web/e2e/<screen>.spec.ts`, first line `// @covers <Screen>, <api module>[, ...]` (the screen and
+     every API module it calls, so a change to one of them reruns this spec and nothing else): the main user flow against the real API, one failure path, an axe scan
      with no serious/critical violations, `expectNoOverflow(page)` at every viewport in `VIEWPORTS` and in each
      state it visits (`web/e2e/helpers/layout.ts`), and a screenshot of the main state to
      `.harness/screenshots/<screen>.png`. No pixel baseline yet (golden first: `harness/rules/testing.md`).
@@ -33,7 +34,8 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    every checklist miss and every high and medium finding (a test for each finding), rerunning only this screen's
    tests while you fix (`npx --prefix web vitest related <files> --run`,
    `npx --prefix web playwright test e2e/<screen>.spec.ts`). Do not weaken tests to pass.
-6. When all fixes are in, run `make check` once more: that run is the gate. If the screen is SPEC.md's reference
+6. When all fixes are in, run `make check` once more: that run is the gate (affected scope: this screen's tests
+   and every test the change reaches; everything if a shared component, hook or style changed). If the screen is SPEC.md's reference
    screen for a prototype or mock, compare its screenshot with the prototype at every spec viewport and theme and
    fix the differences now, before other screens copy its layout.
 7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen

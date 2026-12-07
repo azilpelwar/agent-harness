@@ -15,7 +15,9 @@ Use `docs/harness/FAILURE-DRILL.md` as the checklist. Run it once mid-way (after
 **Context budget:** a full run is large. Keep one probe file per area (`redteam/probes/<area>.mjs`) and, once the
 suite exists, run `/redteam <area>` one area per session (commit and `/clear` between) instead of all areas at once.
 
-0. **Target.** Port, health route and body come from `harness.env` (`APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`), never
+0. **Full suite first.** `CHECK_SCOPE=full make check` green (slices were gated on affected tests; attack a build
+   that passes every test).
+0b. **Target.** Port, health route and body come from `harness.env` (`APP_PORT`, `HEALTH_PATH`, `HEALTH_BODY`), never
    from a default in this file. Start the app with short timers and the test-only outbound allowlist
    (`harness/rules/correctness.md` "Timers are configuration", `harness/rules/security.md` SSRF block) so expiry,
    retries and webhook delivery can be observed; write the exact env you used at the top of `docs/REDTEAM.md`.

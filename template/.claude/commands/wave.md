@@ -26,6 +26,7 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    must appear in (a catalogue or registry module, nav config, index/barrel files, seed lists): each item is then
    reachable and testable the moment its own files exist, and no separate integration pass is needed. Write each
    module's public interface (exported names and types) into the prompts, so items that call each other agree.
+   Pick each subagent's model and write its brief per `harness/rules/models.md`.
 2. **Wave 1 — red, all items at once.** In ONE message, launch up to `MAX_PARALLEL` subagents, one per item. Each
    writes its item's migration (at the reserved number), tests and API.md section (API slices, `/slice` steps 2-3),
    or its types, hooks, component test and e2e spec (screens, `/ui-slice` steps 2-3). Then YOU apply the
@@ -33,6 +34,8 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    `.harness/<item>.wave1.test.ts`.
 3. **Wave 2 — green, all items at once.** In ONE message, launch up to `MAX_PARALLEL` implementation subagents,
    one per item, each given its test files and its exact file list.
+3b. **Return check, as each subagent comes back** (`/slice` step 4b: only its files, its own tests pass once, its
+   interface exists, no skipped or loosened test). Do it per agent as results arrive; send a miss straight back.
 4. **Gate every item** with `/slice` step 5 (read the full diff, spec lines, planned test list, shared helpers and
    error codes, locking, ownership, test snapshot diff). For screens, also the `/ui-slice` step 6 design checklist.
    Fix gaps yourself or re-run that item's task.
@@ -44,7 +47,8 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
      test, and logged in `.harness/shared-findings.md` (`file · problem · fixed in <wave/step> · test`). Shared
      fixes go in before the next wave or group starts, never left for later items to rediscover.
    - Fix every check failure and every other high and medium finding, with a test for each finding, rerunning only
-     the affected tests while you fix. When all fixes are in, run `make check` once more: that run is the gate.
+     the affected tests while you fix. When all fixes are in, run `CHECK_SCOPE=full make check` once: the end of a
+     wave is always a full run, since several items changed at once.
 6. Update docs/API.md, docs/PLAN.md (mark each item and the wave done), CR checklist ticks, and each item's
    docs/SPEC-AUDIT.md rows (honest statuses, as in `/slice` step 7).
 7. Do not commit. Start the reply with the review flag at the highest level any item needs (🔴 if any touches auth,

@@ -149,6 +149,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/spec-safety.md` | Always: reading SPEC.md or a change request |
 | `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
 | `harness/rules/design-system.md` | How any screen or component in `web/` looks (UI projects only) |
+| `harness/rules/models.md` | Launching any subagent: which model (allowed families, your tier or one below) and how to brief it |
 | `harness/rules/auto-mode.md` | Only when the human started auto mode (`/autopilot`, `make auto`) |
 
 ## Workflows

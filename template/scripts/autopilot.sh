@@ -16,7 +16,10 @@
 #   AUTOPILOT_PERMISSION_MODE  default acceptEdits. Bash commands outside .claude/settings.json's allow list are refused
 #                              (no one is there to approve them); the deny list always applies. `auto` also works on
 #                              Claude Code versions that have auto mode.
-#   AUTOPILOT_MODEL            e.g. opus or sonnet (default: your Claude Code default)
+#   AUTOPILOT_MODEL            model alias for every step session; must be a family in MODEL_TIERS (harness.env)
+#                              (default: your Claude Code default)
+#   AUTOPILOT_SUBAGENT_MODEL   optional: pin every subagent to one family from MODEL_TIERS. Unset (recommended), the
+#                              orchestrator picks per task: its own tier or one below (harness/rules/models.md)
 #   AUTOPILOT_MAX_TURNS        per step, default 300
 #   AUTOPILOT_STEP_BUDGET_USD  per step spend cap passed to --max-budget-usd (default none)
 #   AUTOPILOT_MAX_USD          stop the whole run once estimated spend passes this (default none)
@@ -97,6 +100,7 @@ run_claude() {
     --append-system-prompt-file harness/rules/auto-mode.md
     --max-turns "${AUTOPILOT_MAX_TURNS:-300}")
   [ -n "${AUTOPILOT_MODEL:-}" ] && cmd+=(--model "$AUTOPILOT_MODEL")
+  [ -n "${AUTOPILOT_SUBAGENT_MODEL:-}" ] && export CLAUDE_CODE_SUBAGENT_MODEL="$AUTOPILOT_SUBAGENT_MODEL"
   [ -n "${AUTOPILOT_STEP_BUDGET_USD:-}" ] && cmd+=(--max-budget-usd "$AUTOPILOT_STEP_BUDGET_USD")
   say "claude -p: /autopilot $args   (log: $out)"
   local t0; t0=$(date +%s)
@@ -134,13 +138,25 @@ status() {
   echo "spend:  \$$(spent) (estimate)"
 }
 
+# Only model families in MODEL_TIERS (harness.env) may run any part of a build (harness/rules/models.md).
+. ./scripts/harness-env.sh
+model_allowed() {
+  local m; m="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  for fam in $MODEL_TIERS; do case "$m" in *"$fam"*) return 0 ;; esac; done
+  return 1
+}
+for v in AUTOPILOT_MODEL AUTOPILOT_SUBAGENT_MODEL; do
+  val="${!v:-}"
+  [ -z "$val" ] || model_allowed "$val" || die "$v=$val is not in MODEL_TIERS ($MODEL_TIERS). Use one of those families." 1
+done
+
 sessions=0
 case "${1:-run}" in
   doctor) doctor; exit $? ;;
   preflight-check) preflight_check; exit $? ;;
   status) status; exit 0 ;;
   run) ;;
-  *) sed -n '2,24p' "$0"; exit 1 ;;
+  *) sed -n '2,27p' "$0"; exit 1 ;;
 esac
 
 say "Doctor"
