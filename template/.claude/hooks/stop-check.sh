@@ -34,7 +34,8 @@ log=.harness/last-check.log
     echo "== web typecheck"; npm --prefix web run -s typecheck || tc=1
   fi
   tests=0
-  if docker compose ps --status running -q db 2>/dev/null | grep -q .; then
+  cap_db="$(. ./scripts/harness-env.sh >/dev/null 2>&1; echo "$CAP_DB")"
+  if [ "$cap_db" = "none" ] || docker compose ps --status running -q db 2>/dev/null | grep -q .; then
     sel="$(./scripts/affected-tests.sh 2>/dev/null || echo FULL)"
     if printf '%s\n' "$sel" | grep -q '^FULL'; then
       echo "== tests (all: $(printf '%s\n' "$sel" | sed -n 's/^FULL //p'))"; npm test --silent; tests=$?

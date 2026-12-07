@@ -25,6 +25,9 @@ mark which items are already done, then stop.
      PLAN.md, tagging each added line `[CR-n.k]`, so they land when that slice is built. Do not build them now.
    - **New slices** the CR needs: insert them into the slice order by dependency (after what they need, before
      what needs them) and renumber references.
+   - **Story cards**: add each item as a `CR-n.k` acceptance row to the card of the slice or screen it touches
+     (or a new card for a new slice), with Given / When / Then, the CR line and the test; a built card it touches
+     goes back to `Status: doing` until its retrofit is done. `./scripts/story-check.sh` must pass.
    - **Checklist**: `- [ ] CR-n.k <rule> — slice <name> — test <file>:<test name>` for every item. Ticked only
      when its test exists and passes. Add a `planned` row per item to docs/SPEC-AUDIT.md
      (`| CR-n.k | docs/CHANGE-REQUESTS.md:<line> | ... |`). If the CR came as its own spec file, add it to

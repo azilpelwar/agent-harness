@@ -30,6 +30,8 @@
       "Bash(./scripts/spec-scan.sh:*)",
       "Bash(./scripts/spec-audit.sh:*)",
       "Bash(./redteam/run.sh:*)",
+      "Bash(./scripts/attack-sandbox.sh:*)",
+      "Bash(ATTACK_TARGET_NOTE=.harness/attack-target.md ./scripts/attack-sandbox.sh:*)",
       "Bash(./load/bench.sh:*)",
       "Bash(./scripts/autopilot.sh doctor:*)",
       "Bash(./scripts/autopilot.sh preflight-check:*)",
@@ -45,7 +47,9 @@
       "Bash(git add:*)",
       "Bash(git reset --hard:*)",
       "Read(./.env)",
-      "Edit(./test/human/**)"
+      "Edit(./test/human/**)",
+      "Edit(./evals/ground-truth/**)",
+      "Write(./evals/ground-truth/**)"
     ]
   },
   "hooks": {

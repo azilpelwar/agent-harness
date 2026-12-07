@@ -16,7 +16,9 @@ account's token limits: more than that runs the limit out mid-wave and every tas
 items than the cap, run it in batches of `MAX_PARALLEL`.
 
 0. **Previous work green.** `./scripts/verify-full.sh wait`; a failed verify is fixed first (`/slice` step 1).
-   **Pick and check the wave.** Read `MAX_PARALLEL` from `harness.env`. Read the wave's items in docs/PLAN.md. Check
+   **Pick and check the wave.** Read `MAX_PARALLEL` from `harness.env`. Read the wave's items in docs/PLAN.md and
+   each item's story card (`docs/stories/`): each subagent's prompt is built from its card (criteria, interfaces,
+   files, out of scope), and each card goes `doing`, then `done` in step 6. Check
    that every item's dependencies are marked done, and that no two items write the same file (other than the shared
    files you keep). If two items overlap, move the later one to the next wave in PLAN.md and say so. A wave of one
    item is just `/slice <name>` or `/ui-slice <screen>`: run that instead.

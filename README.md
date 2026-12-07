@@ -35,6 +35,23 @@ cd ../my-new-app && cp /path/to/spec.md SPEC.md && claude
 
 The installer never overwrites existing files unless you pass `--force`.
 
+## Writing the spec, and how it shapes the build
+
+- **`SPEC.template.md`** is the spec format: numbered, testable requirements (`FR-n`, `API-n`, `UI-n`, `LLM-n`,
+  `MED-n`, ...), scope and out of scope, limits, edge cases, acceptance criteria and a runtime profile. No spec yet?
+  `/spec-draft "<your idea>"` fills the template, tags every guess `(assumed)` and asks you only what it cannot infer.
+  A free-form spec still works: `/spec-to-plan` lists the template sections it leaves empty as open questions.
+- **Capabilities** (spec §1 → `CAP_*` in `harness.env`): UI, API, database, auth, LLM, media (image, audio, video),
+  background jobs, realtime. They switch layers on or off everywhere: an API-only app gets no `web/`, a frontend-only
+  app no server, `CAP_DB=none` no Postgres; LLM products get `harness/rules/llm.md` (adapter, recorded responses so
+  checks never call a live model, `make eval`, cost limits, prompt-injection tests); media products get
+  `harness/rules/media.md` (streamed limits, probes, background processing, a storage adapter).
+- **Story cards** (`docs/stories/ST-nn-<name>.md`, format in `docs/stories/README.md`): `/spec-to-plan` writes one
+  per slice and screen, with acceptance criteria as Given / When / Then rows, each tied to a SPEC line and a named
+  test, plus interfaces, files, dependencies, risk and out of scope. `/slice` builds from the card, subagent briefs
+  come from it, the gate checks each criterion's test, and `scripts/story-check.sh` (in `make check`) fails when a
+  spec id is in no card, a criterion names no test, or a done card's test does not exist.
+
 ## How each agent picks it up
 
 | | Claude Code | Codex | Cursor (`--cursor`) |
@@ -127,10 +144,11 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/change-request <text>` | Splits the CR into `CR-n.k` items, maps each to built and unbuilt slices, schedules them in `docs/PLAN.md` (retrofit now vs merged into future slices, each with a named test), stops for review, then retrofits with an additive migration. `/release` fails while any item is open |
 | `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
-| `/security-audit` | Attacker-style tests: ID tampering, mass assignment, injection, auth, plus feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) |
+| `/security-audit` | Attacker-style tests written by a fresh-context subagent (not the builder): ID tampering, mass assignment, injection, auth, feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) and functional abuse (`harness/rules/abuse.md`) |
 | `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
-| `/redteam [focus]` | Black-box attack on the running app: spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
+| `/redteam [focus]` | Black-box attack on the running app, written by an isolated attacker session that sees only the spec and the app (`scripts/attack-sandbox.sh`, `make attack`): spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, abuse (LLM cost and scope, scraping, farming, quotas), fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
 | `/spec-audit` | Every spec requirement checked against the running app on real data: `delivered` with evidence, or `fixture-only` / `partial` / `worked-around` / `missing` / `deferred`. Reply opens with "Not delivered"; README known limitations list the same gaps |
+| `/deps [package]` | Dependabot PRs, alerts and `npm audit`: security fixes and safe minors in one change behind a full check, majors as story cards, high or critical alerts never ignored without you |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
 | `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
 | `/intervention` | Logs a manual step-in for later harness improvement |

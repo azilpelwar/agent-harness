@@ -105,8 +105,20 @@ divider or a canvas-filled row instead.
 - Below `md` the nav moves to a fixed bottom bar; page content gets `pb-20` so nothing hides behind it.
 - Every screen renders inside `PageShell`: a card-coloured header band (h1, muted description, actions on the
   right) and content at max width below it.
-- Theme: follows the OS until the user picks one; the choice is saved in `localStorage` (`theme`). Add this
-  script to `web/index.html` `<head>` so there is no light/dark flash on load:
+- **Immersive screens** (camera, canvas, map, video, game views that must fill the viewport) are the one exception,
+  and only when docs/SCREENS.md marks the screen `immersive` (from the spec). They skip `PageShell` and the max
+  width, but keep: `ds-*` tokens and kit components for every control, one primary action, a visible way back (a
+  ghost button or close control, top-left, keyboard reachable), a visually hidden `h1`, the four states, and both
+  themes. Controls overlay the content on a `bg-ds-card` surface with a hairline border, never on raw media.
+- **Themes: light and dark, following the system** (unless `UI_THEMES=light` in `harness.env`, set only when the
+  spec asks for one theme):
+  - First load: the system setting (`prefers-color-scheme`). No system preference, or a browser without it: light.
+  - Live: while the user has not picked a theme, an OS switch re-themes the open app (`watchSystemTheme()` from
+    `tokens.ts`, called once in `main.tsx`).
+  - `ThemeToggle` in the app shell switches between light and dark. The pick is saved in `localStorage`
+    (`theme`); picking the theme the system already uses clears it, so the app follows the system again.
+  - Charts and SVG listen for the `themechange` event and redraw.
+  Add this script to `web/index.html` `<head>` so there is no light/dark flash on load:
 
   ```html
   <script>
@@ -185,10 +197,12 @@ skeletons. `prefers-reduced-motion` is respected by `tokens.css`.
 
 - [ ] Only `ds-*` colours; no Tailwind default palette, no raw hex in components.
 - [ ] One primary (accent) action on the screen; everything else secondary/ghost.
-- [ ] Inside `AppShell` + `PageShell` (or `NarrowShell` for auth/single forms); one `h1`.
+- [ ] Inside `AppShell` + `PageShell` (or `NarrowShell` for auth/single forms, or immersive when SCREENS.md says
+      so, with a visible way back); one `h1`.
 - [ ] Inter 400/500; titles `font-medium`; numbers `tabular-nums`.
 - [ ] Radius 10 controls, 12 cards, 16 dialogs; 1px hairlines; no shadows; no card inside a card.
 - [ ] Loading / empty / error / success use the kit patterns above, in place, with no layout jump.
 - [ ] Icons from `Icon` only, feature icons in an `IconWell`, one tone family.
-- [ ] Looks right in light and dark (e2e screenshot in the default theme; spot-check the other) and at 375px wide.
+- [ ] Looks right in light and dark (e2e screenshot in the default theme; spot-check the other) and at 375px wide;
+      the theme follows the system setting and the toggle switches it.
 - [ ] No purple/teal/gradients/glow/emoji, no decorative motion.

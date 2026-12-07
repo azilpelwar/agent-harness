@@ -20,7 +20,10 @@ with the same name, so a project `/ship` silently never runs.)
    response from `harness.env` within `BOOT_TIMEOUT` (build included). This proves "starts with only docker compose
    up". If it fails, fix and repeat.
 3. Secrets: `git grep -nIiE "(sk-|ghp_|AKIA|BEGIN .*PRIVATE KEY)"` returns nothing.
-3b. Red team: `docs/REDTEAM.md` is newer than the last code change and `make redteam` passes. If not, run `/redteam` first.
+3a. Dependencies: `npm audit --omit=dev` (and `npm --prefix web audit --omit=dev`) has no open high or critical
+   finding the human has not accepted in docs/DECISIONS.md. If it has, run `/deps` first.
+3b. Red team: `docs/REDTEAM.md` is newer than the last code change, was written by the isolated attacker (it does
+   not say "not isolated", or the human accepted that), and `make redteam` passes. If not, run `/redteam` first.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
 5. Interventions: if `docs/harness/INTERVENTIONS.md` has no entries but the human stepped in during the build
    (pasted fix instructions, interrupted a run, fixed something by hand), list the ones you can see and ask

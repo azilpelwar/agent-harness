@@ -45,6 +45,8 @@ Audited at commit: `<short sha>` · <date> · data: <live | fixtures | mixed: wh
   | `partial` | Some of it works on real data (some cities, some fields, some screens); say which part is missing |
   | `worked-around` | A fallback adapter stands in for the real thing (console mailer, fake payments); name the env var that switches it |
   | `missing` | Not built, or built and broken |
+  | `needs-human-data` | Built, but proof needs data only the human can provide (labelled examples, recordings, ground truth); Evidence names exactly what, how much and where. Never filled with generated data |
+  | `manual-pending` | Cannot be measured automatically (real frame rate, latency on a device, GPU, audio quality); Evidence holds the written procedure. Only the human runs it and records the result (then `delivered` with "manual check <date>: <result>") |
   | `deferred` | Moved out of scope; only with the human's acceptance |
 
 - **Evidence**: for `delivered`, what you ran and saw (probe name, command and its output, e2e test, screenshot,

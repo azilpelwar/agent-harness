@@ -1,5 +1,68 @@
 # Changelog (harness)
 
+## [0.12.0] — 2026-12-07
+Planning and spec structure: every build starts from a spec in a known shape, the harness adapts to what the product
+needs, and every slice has a standard story card.
+### Added
+- `SPEC.template.md`: requirement ids, a capabilities table, numbered sections for flows, scope, functional rules,
+  API, screens, LLM behaviour (uses, output schema, example set, cost cap, fallback, safety), media (formats, limits,
+  storage, processing), jobs, integrations, data, non-functional, edge cases, acceptance, runtime profile.
+- `/spec-draft`: idea → SPEC.md in the template, guesses tagged `(assumed)`, at most 10 questions, never overwrites
+  an existing SPEC.md.
+- Capabilities `CAP_UI`, `CAP_API`, `CAP_DB`, `CAP_AUTH`, `CAP_LLM`, `CAP_MEDIA`, `CAP_JOBS`, `CAP_REALTIME` in
+  `harness.env`, set by `/spec-to-plan`; `/scaffold` builds only what is on (frontend-only, no-database, LLM adapter,
+  storage adapter, worker, realtime); the Makefile and hooks skip Postgres when `CAP_DB=none`.
+- `harness/rules/llm.md` and `harness/rules/media.md`; LLM and media blocks in the feature-specific attacks;
+  `make eval` for live LLM evals (never part of `make check`).
+- **Light and dark themes for every UI** (`UI_THEMES=both`, default): first load follows `prefers-color-scheme`,
+  light when there is no preference; `watchSystemTheme()` re-themes the open app when the OS switches, while the user
+  has not picked one; `ThemeToggle` stays in sync and picking the system's own theme returns to following it;
+  `/scaffold` writes `web/e2e/theme.spec.ts` for all of it.
+- **Device capture, real-time code, ML and evals** (from a gap review of camera, on-device ML and LLM apps):
+  `CAP_MEDIA` gains `camera` / `microphone` (permission on a user action, one message per `getUserMedia` error,
+  secure-context check, tracks always stopped, framework-free real-time core with synthetic-input tests, fake-device
+  Playwright setup with recorded fixtures); `CAP_ML=browser|server`; `harness/rules/evals.md` (human-owned ground
+  truth in `evals/ground-truth/`, denied to agents and refused by the auto checkpoint; results in `evals/results/`;
+  thresholds only from the spec; no tuning to single items).
+- Audit statuses `needs-human-data` (proof needs data only the human has; never synthesised) and `manual-pending`
+  (hardware-only checks with a written procedure; only the human records the result).
+- Immersive screens (declared in SCREENS.md): skip the page shell, keep tokens, kit, one primary action, a visible way
+  back and both themes.
+- Security headers per capability (WASM, workers, blob media, `Permissions-Policy` for camera and microphone),
+  self-hosted model and WASM files; a Deployment section (env-only differences, one origin, HTTPS off localhost, health
+  without secrets, stateless containers) and `scripts/smoke.sh <url>` for the human's post-deploy check.
+- LLM: scripted fake with hostile outputs, code-side bounds on consequential values, concurrency cap, usage counters in
+  the database, one provider plus the spec's fallback by default, a note on running local models natively.
+- `make check` scans for secrets and un-ignored env files; auto mode may never create accounts, open tunnels, change
+  DNS or spend money.
+- **Isolated attacker.** `scripts/attack-sandbox.sh` (`make attack`) runs `/redteam`'s attack in a fresh background
+  `claude -p` session whose working directory is a sandbox outside the repo holding only the spec, change requests,
+  attack rules, the target URL and its own earlier probes; reads of the repo are denied and `collect` refuses
+  anything but probes and findings. It writes probes and findings, never fixes; the coordinator boots the app, runs
+  the checks that need the repo (invariant SQL, log scan against the secrets the attacker sent, load), fixes with
+  regression tests, then reruns the attacker (up to 3 rounds) to look for a way around each fix. Isolation is by
+  absence, not a hard sandbox; a run without it is marked "not isolated" and `/release` checks for that.
+- `/security-audit`: attack tests are written by a fresh-context subagent given only the spec, the rules and the
+  code; the builder runs and fixes them and may not weaken them.
+- **Functional abuse** (`harness/rules/abuse.md`): per-capability defaults for valid-but-harmful use: LLM scope guard
+  (no free general chatbot), system-prompt extraction, input and output caps, per-user/IP quotas, multi-account
+  spreading, cost cap; signup farming, trial resets, referral loops; enumeration, bulk reads and exports; storage
+  quotas and processing amplification; job, messaging and realtime limits. `SPEC.template.md` gains Abuse cases
+  (`AB-n`); `/spec-to-plan` logs the defaults it applies and puts them on story cards; the attacker has an `abuse`
+  area; missing limits are reported as RISK. Failure drill rows 13 (builder bias) and 14 (functional abuse).
+- `/deps` (`make deps`): triage Dependabot PRs and alerts and `npm audit`; security fixes and safe minors applied
+  together behind a full check; majors become story cards; packages the harness configures (design kit CSS
+  framework, test runners, lint) move only with a harness update; high or critical alerts are never ignored without
+  the human. Dependabot groups minor and patch updates into one PR per directory. `/release` checks open alerts.
+### Fixed
+- The auto checkpoint refused `.env.example` (its env-file guard matched it).
+- Story cards: `docs/stories/README.md` (format), one `ST-nn` card per slice and screen from `/spec-to-plan`;
+  `scripts/story-check.sh` (in `make check`) for card format, spec-id coverage, named tests and done cards' tests.
+### Changed
+- `/spec-to-plan` decides every capability (not only UI), writes story cards before PLAN.md, and PLAN.md holds the
+  order while cards hold the detail. `/slice`, `/ui-slice`, `/wave` build from the card and gate each criterion;
+  `/change-request` adds `CR-n.k` rows to cards; the reviewer checks criteria against tests.
+
 ## [0.11.0] — 2026-12-07
 Lessons from a real auto-mode UI build (a mid-scale app, 14-15 hours, an 11.6-minute suite): the full suite ran 3-4
 times per step on unchanged code, a second agent re-ran each batch's tests because subagents could not register their

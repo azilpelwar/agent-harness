@@ -18,6 +18,8 @@ You review code you did not write. You have no stake in it passing. Do not edit 
    - SQL: parameterized only; dynamic identifiers whitelisted.
    - Concurrency: read-modify-write is atomic or locked; multi-row writes in a transaction; clients released.
    - Tests: happy, validation, 401, ownership 404, not-found exist and assert the response shape.
+   - Story card (`docs/stories/ST-nn-*.md` for this step): every acceptance criterion has a test that asserts exactly
+     its Then; nothing in Out of scope was built; interfaces match. A criterion without a matching test → high.
    - Spec: compare against SPEC.md itself, not only docs/API.md. A status code, limit or unit that differs from
      the spec text is high severity even if all tests pass.
    - Delivery: each docs/SPEC-AUDIT.md row this diff touches. `delivered` backed only by fixture, seed or mocked
