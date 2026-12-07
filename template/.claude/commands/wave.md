@@ -22,8 +22,10 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
 1. **Shared work first, yourself.** Before any subagent starts: reserve the migration number of each item that
    needs one (`migrations/NNN_<module>.sql`, next free numbers in item order), add each item's error codes, config
    keys and route registrations to the shared files listed in AGENTS.md (stubs are fine), and, for UI items, add
-   the routes to `web/src/router.tsx`. Write each module's public interface (exported names and types) into the
-   prompts, so items that call each other agree.
+   the routes to `web/src/router.tsx`. Also add a stub entry for each item to **every other registry or index** it
+   must appear in (a catalogue or registry module, nav config, index/barrel files, seed lists): each item is then
+   reachable and testable the moment its own files exist, and no separate integration pass is needed. Write each
+   module's public interface (exported names and types) into the prompts, so items that call each other agree.
 2. **Wave 1 — red, all items at once.** In ONE message, launch up to `MAX_PARALLEL` subagents, one per item. Each
    writes its item's migration (at the reserved number), tests and API.md section (API slices, `/slice` steps 2-3),
    or its types, hooks, component test and e2e spec (screens, `/ui-slice` steps 2-3). Then YOU apply the
@@ -33,9 +35,16 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    one per item, each given its test files and its exact file list.
 4. **Gate every item** with `/slice` step 5 (read the full diff, spec lines, planned test list, shared helpers and
    error codes, locking, ownership, test snapshot diff). For screens, also the `/ui-slice` step 6 design checklist.
-   Fix gaps yourself or re-run that item's task. Then `make check` once for the whole wave, until green.
-5. **Review in parallel.** In ONE message, one `reviewer` subagent per item (up to `MAX_PARALLEL`), each scoped to that
-   item's files. Fix every high and medium finding and add a test for each.
+   Fix gaps yourself or re-run that item's task.
+5. **Checks and review together.** In ONE message, start `make check` for the whole wave and launch one `reviewer`
+   subagent per item (up to `MAX_PARALLEL`), each scoped to that item's files, with `.harness/shared-findings.md`
+   (if it exists) as "already known, report only if it regressed". Then:
+   - **Merge findings first.** Same root cause in several items = one finding. A finding in a shared file or
+     shared component (anything outside a single item's file list) is fixed once, by you, with one regression
+     test, and logged in `.harness/shared-findings.md` (`file · problem · fixed in <wave/step> · test`). Shared
+     fixes go in before the next wave or group starts, never left for later items to rediscover.
+   - Fix every check failure and every other high and medium finding, with a test for each finding, rerunning only
+     the affected tests while you fix. When all fixes are in, run `make check` once more: that run is the gate.
 6. Update docs/API.md, docs/PLAN.md (mark each item and the wave done), CR checklist ticks, and each item's
    docs/SPEC-AUDIT.md rows (honest statuses, as in `/slice` step 7).
 7. Do not commit. Start the reply with the review flag at the highest level any item needs (🔴 if any touches auth,
@@ -44,7 +53,11 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    suggested message lists one line per item (`feat(<module>): ...`), so the human can commit per item or once.
    Advise `/clear` after committing: a wave fills more context than one slice.
 
-**Subagent rules (put them in every prompt):** never run tests, `make`, migrations, `docker` or anything that
-touches the database; edit only the files you were given (never the shared files); do not commit; report the files
-changed and any assumption about the interface. An agent without subagents (e.g. Codex) builds the wave's items one
+**Subagent rules (put them in every prompt):** never run `make`, migrations, `docker`, the full suite, e2e, API
+tests (their global setup migrates the shared test database) or anything else that touches the database or a
+server. You may run your own component or pure unit tests, and only those files:
+`npx --prefix web vitest run <your test files>` (or `npx vitest run <files>` when the project has a DB-free unit
+config), so you hand over code that already passes its own tests. Edit only the files you were given (never the
+shared files); do not commit; report the files changed, the tests you ran and their result, and any assumption
+about the interface. An agent without subagents (e.g. Codex) builds the wave's items one
 after another with `/slice` and `/ui-slice`.

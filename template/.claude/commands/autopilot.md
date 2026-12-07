@@ -103,13 +103,22 @@ For each next `todo` step (or group) in STATE.md:
     auto-mode substitutions: review flag, "What to test yourself", "Ready to commit" and "Run /clear?" are handled as
     in `harness/rules/auto-mode.md`. For a group, follow `.claude/commands/wave.md` (one subagent per step, never more than
     `MAX_PARALLEL` at once, inside `/slice` its own waves); you keep the shared files, the database, `make check` and the review.
+    As each item of a group passes its gate, write `gated` in its STATE.md notes. A retry of the group (after a
+    crash or a restart) re-gates only the items not marked `gated` and any marked item whose files changed since
+    (`git status`), instead of redoing the whole group.
     Every question you would have asked the human: decide or ask `product-owner`, then log it.
-12. **Review by flag.** 🟢: checks only. 🟡: `reviewer` on the step's diff. 🔴: `reviewer` plus a spec-conformance
-    pass (a second `reviewer` scoped to "SPEC.md lines vs this diff only"), in parallel. Fix every high and medium
-    finding and add a test for each fix. Never lower a flag.
-13. **Checkpoint.** `./scripts/auto-checkpoint.sh commit "<the step's suggested message> [auto]"`. If it fails, fix
-    the failure (this counts as a fix attempt). After 3 failed attempts on one step, follow "Stop and raise it".
-14. Mark the step `done` in STATE.md, add its line to RUN.md (flag, result, test count, commit hash, and the step's
+12. **Review by flag, once.** 🟢: checks only. 🟡: the `reviewer` pass the step's workflow already runs (`/slice`
+    step 6, `/ui-slice` step 5, `/wave` step 5) is the review; do not run a second one. 🔴: launch the
+    spec-conformance pass (a second `reviewer` scoped to "SPEC.md lines vs this diff only") in the same message as
+    the workflow's `reviewer` and `make check`, so both reviews' fixes land before the one gating `make check`.
+    Steps whose workflow has no reviewer pass run `reviewer` (🟡) or both (🔴) alongside their `make check`.
+    Fix every high and medium finding and add a test for each fix. Never lower a flag.
+13. **Checkpoint.** `./scripts/auto-checkpoint.sh commit "<the step's suggested message> [auto]"`. Its `make check`
+    returns at once when the step's gating run passed and nothing changed since (pass cache); do not run
+    `make check` yourself just before it. If it fails, fix the failure (this counts as a fix attempt). After 3
+    failed attempts on one step, follow "Stop and raise it".
+14. Mark the step `done` in STATE.md, add its line to RUN.md (flag, result, test count, minutes the step took and
+    the slowest `make check` phases from `.harness/timings.log`, commit hash, and the step's
     audit rows that are not `delivered`), and commit those files with the next checkpoint. A step is `done` when its
     workflow finished, not when everything it touches works on real data: what doesn't goes in docs/SPEC-AUDIT.md
     and BLOCKERS.md, never only in RUN.md or a decision note. Continue with the next step without replying to the human.

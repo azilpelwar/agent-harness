@@ -192,7 +192,7 @@ a web app). It records the decision in `docs/DECISIONS.md`, and only if the answ
 | `/spec-to-plan` | API.md, PLAN.md | + SCREENS.md, UI slices in PLAN.md |
 | `/scaffold` | API + Postgres | + `web/` (React, Vite, Tailwind, design-system tokens and component kit), nginx container on :8080 proxying `/api` |
 | Build | `/slice` | `/slice` for the API, then `/ui-slice <screen>` |
-| `make check` / Stop hook | lint, typecheck, tests | + web lint, typecheck, component tests, Playwright e2e + axe (`SKIP_E2E=1` to skip) |
+| `make check` / Stop hook | lint, typecheck, Prettier check, tests | + web lint, typecheck, component tests, Playwright e2e + axe + overflow check (`SKIP_E2E=1` to skip) |
 | Review / security / docs | API checks | + UI states, XSS, accessibility, screenshots in README |
 | Fresh-clone proof | `/health` | + UI on :8080 and its `/api` proxy |
 | "What to test yourself" | curl calls | + URL, clicks, expected result and a screenshot path |
@@ -232,6 +232,11 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 | Data pipeline | Swap `correctness.md` for idempotency, schema and backfill rules | Fixture datasets with expected outputs |
 
 Rule of thumb: whenever you find yourself checking something by hand, turn it into a script and add it to `make check`.
+
+**Speed.** `make check` runs independent checks in parallel, logs each phase's duration to `.harness/timings.log`, and
+reuses its last full pass when nothing changed (fingerprint of the working tree, installed deps and env, from
+`scripts/fingerprint.sh`), so the Stop hook and auto-mode checkpoints never re-run a green suite on the same code.
+`FORCE=1 make check` runs everything; `/release` and CI always do.
 
 ## Scaling up autonomy
 

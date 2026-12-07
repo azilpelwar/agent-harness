@@ -33,11 +33,15 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    - **Parallel plan** (what can be built at the same time). For every slice, and later every screen: `depends on`
      (slices whose endpoints, tables or types it needs), `writes` (its own files: `src/modules/<name>/`, its test
      file, its migration, its pages and hooks), and the shared files it needs a line in (route registration, error
-     codes, config, router). Then group them into numbered **waves**: a wave holds only items whose dependencies
+     codes, config, router, and every project registry or index it must be listed in: a catalogue or registry
+     module, nav config, barrels, seed lists; add those registries to "Shared files" in AGENTS.md). Then group them into numbered **waves**: a wave holds only items whose dependencies
      are in earlier waves and whose `writes` don't overlap, and at most `MAX_PARALLEL` items (`harness.env`,
      default 5). Shared files don't block a wave: the main agent edits them before dispatching. Auth and anything
      every slice builds on is wave 1 on its own. Typical later waves: independent resources; screens whose API
-     slices are done; test-only hardening (`/edge-cases` + `/security-audit`). Format:
+     slices are done; test-only hardening (`/edge-cases` + `/security-audit`). UI projects: put SPEC.md's reference
+     screen (the one a prototype or mock shows) in the first screen wave, before screens that copy its layout. If
+     SPEC.md asks for visual-regression baselines, plan one `baselines` step after the last screen wave (golden
+     first: `harness/rules/testing.md`). Format:
 
      ```
      ## Parallel plan (MAX_PARALLEL=5)

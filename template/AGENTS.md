@@ -103,7 +103,8 @@ Routes never contain SQL. Repos never know about HTTP.
 
 ## Definition of done (every slice, every change)
 
-- [ ] `make check` passes (lint + typecheck + tests; plus web lint, typecheck, component and e2e tests if `web/` exists).
+- [ ] `make check` passes (lint + typecheck + Prettier format check + tests; plus web lint, typecheck, component and e2e
+      tests if `web/` exists). It reuses the last full pass only when nothing changed since (`scripts/fingerprint.sh`).
 - [ ] UI only: changed screens handle loading / empty / error / success, pass axe, have a screenshot, and pass the
       checklist in `harness/rules/design-system.md`.
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.

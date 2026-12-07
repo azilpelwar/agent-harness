@@ -1,26 +1,115 @@
 #!/usr/bin/env bash
-# Definition-of-done checks. Exit non-zero on the first failure.
-# The web block runs only when the project has a UI (web/ exists, created by /scaffold when docs/SCREENS.md exists).
-set -euo pipefail
-echo "▶ lint";      npm run -s lint
-echo "▶ typecheck"; npm run -s typecheck
-echo "▶ no focused or skipped tests"
-if grep -rnE "\b(it|test|describe)\.(only|skip)\(|\bx(it|describe)\(" test web/src web/e2e 2>/dev/null; then
-  echo "❌ remove .only/.skip above (a skipped test hides a failure)"; exit 1
+# Definition-of-done checks. Exit non-zero if any check fails.
+#
+#   ./scripts/check.sh            (what `make check` runs)
+#   FORCE=1 ./scripts/check.sh    ignore the pass cache (/release, fresh-clone proof and CI always run fresh)
+#
+# Pass cache: when the last full pass had the same fingerprint (scripts/fingerprint.sh: working tree incl. untracked
+# files, installed deps, Node version, SKIP_E2E, .env hash), nothing that could change the result has changed, so the
+# pass is reused instead of running the suite again. Any edit, new file, npm install or env change runs everything.
+# CI never has .harness/, so CI always runs everything.
+#
+# Speed: independent checks run at the same time (CHECK_PARALLEL=0 in harness.env runs them one by one):
+#   1. static: lint, typecheck, format check, focused/skipped tests, and the same for web/
+#   2. tests: API tests (app_test database) and web unit tests (jsdom, no database)
+#   3. spec audit format/coverage, then web e2e + axe (slowest, last)
+# Every phase's duration goes to .harness/timings.log (`time · phase · seconds · result`), so slow phases are visible.
+# The web block runs only when the project has a UI (web/package.json exists).
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+. ./scripts/harness-env.sh
+mkdir -p .harness/check
+TIMINGS=.harness/timings.log
+PASS_FILE=.harness/check-pass
+has_web=0; [ -f web/package.json ] && has_web=1
+has_script() { node -e "process.exit((require('./$1/package.json').scripts||{})['$2']?0:1)" 2>/dev/null; }
+
+fp_start="$(./scripts/fingerprint.sh 2>/dev/null || true)"
+if [ "${FORCE:-0}" != "1" ] && [ -n "$fp_start" ] && [ -f "$PASS_FILE" ] && [ "$(head -1 "$PASS_FILE")" = "$fp_start" ]; then
+  echo "✅ all checks passed (cached: nothing changed since the full pass at $(sed -n 2p "$PASS_FILE"); FORCE=1 to rerun)"
+  printf '%s · check (cached) · 0 · pass\n' "$(date -u +%FT%TZ)" >> "$TIMINGS"
+  exit 0
 fi
-echo "▶ tests";     npm test --silent
-if [ -f docs/SPEC-AUDIT.md ]; then
+
+failed=()
+# phase <name> <command...>: runs in the background when CHECK_PARALLEL=1, output to .harness/check/<name>.log
+phase() {
+  local name="$1"; shift
+  (
+    s=$(date +%s); "$@" > ".harness/check/$name.log" 2>&1; rc=$?
+    printf '%s · %s · %s · %s\n' "$(date -u +%FT%TZ)" "$name" "$(( $(date +%s) - s ))" "$([ $rc -eq 0 ] && echo pass || echo fail)" >> "$TIMINGS"
+    echo $rc > ".harness/check/$name.rc"
+  ) &
+  [ "${CHECK_PARALLEL:-1}" = "1" ] || wait $!
+}
+# collect <names...>: wait for the running phases and report each one
+collect() {
+  wait
+  local n rc
+  for n in "$@"; do
+    rc="$(cat ".harness/check/$n.rc" 2>/dev/null || echo 1)"
+    if [ "$rc" = "0" ]; then echo "  ✓ $n"
+    else echo "  ✗ $n (log: .harness/check/$n.log)"; tail -n 40 ".harness/check/$n.log" | sed 's/^/    /'; failed+=("$n"); fi
+  done
+}
+focused() {
+  if grep -rnE "\b(it|test|describe)\.(only|skip)\(|\bx(it|describe)\(" test web/src web/e2e 2>/dev/null; then
+    echo "❌ remove .only/.skip above (a skipped test hides a failure)"; return 1
+  fi
+}
+format_check() {
+  if has_script . format:check; then npm run -s format:check
+  else echo "no format:check script in package.json (add \"format:check\": \"prettier --check .\")"; return 1; fi
+}
+
+rm -f .harness/check/*.rc
+t0=$(date +%s)
+echo "▶ static checks"
+static=(lint typecheck format focused)
+phase lint      npm run -s lint
+phase typecheck npm run -s typecheck
+phase format    format_check
+phase focused   focused
+if [ $has_web = 1 ]; then
+  phase web-lint      npm --prefix web run -s lint
+  phase web-typecheck npm --prefix web run -s typecheck
+  static+=(web-lint web-typecheck)
+fi
+collect "${static[@]}"
+
+if [ ${#failed[@]} -eq 0 ]; then
+  echo "▶ tests"
+  tests=(tests)
+  phase tests npm test --silent
+  if [ $has_web = 1 ]; then phase web-tests npm --prefix web test --silent; tests+=(web-tests); fi
+  collect "${tests[@]}"
+fi
+
+if [ ${#failed[@]} -eq 0 ] && [ -f docs/SPEC-AUDIT.md ]; then
   echo "▶ spec audit (format and coverage; gaps are listed, not failed: /release fails on them)"
-  ./scripts/spec-audit.sh
+  phase spec-audit ./scripts/spec-audit.sh; collect spec-audit
 fi
-if [ -f web/package.json ]; then
-  echo "▶ web lint";      npm --prefix web run -s lint
-  echo "▶ web typecheck"; npm --prefix web run -s typecheck
-  echo "▶ web tests";     npm --prefix web test --silent
+
+if [ ${#failed[@]} -eq 0 ] && [ $has_web = 1 ]; then
   if [ "${SKIP_E2E:-0}" = "1" ]; then
     echo "⚠️  web e2e skipped (SKIP_E2E=1)"
   else
-    echo "▶ web e2e + axe"; npm --prefix web run -s e2e
+    echo "▶ web e2e + axe"
+    phase e2e-ports ./scripts/e2e-ports.sh; collect e2e-ports
+    if [ ${#failed[@]} -eq 0 ]; then phase e2e npm --prefix web run -s e2e; collect e2e; fi
   fi
 fi
-echo "✅ all checks passed"
+
+total=$(( $(date +%s) - t0 ))
+if [ ${#failed[@]} -gt 0 ]; then
+  printf '%s · check (total) · %s · fail\n' "$(date -u +%FT%TZ)" "$total" >> "$TIMINGS"
+  echo "❌ failed: ${failed[*]}  (${total}s; timings: $TIMINGS)"
+  exit 1
+fi
+printf '%s · check (total) · %s · pass\n' "$(date -u +%FT%TZ)" "$total" >> "$TIMINGS"
+# Cache the pass only if nothing changed while the checks ran (an edit mid-run must not inherit this pass).
+fp_end="$(./scripts/fingerprint.sh 2>/dev/null || true)"
+if [ -n "$fp_start" ] && [ "$fp_start" = "$fp_end" ]; then
+  printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$PASS_FILE"
+fi
+echo "✅ all checks passed (${total}s; timings: $TIMINGS)"

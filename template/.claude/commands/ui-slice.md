@@ -19,16 +19,23 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    - Component test `web/src/pages/<Screen>.test.tsx`: loading, empty, error (API error message shown, 401 → login)
      and success states, with `client.ts` mocked.
    - E2E spec `web/e2e/<screen>.spec.ts`: the main user flow against the real API, one failure path, an axe scan
-     with no serious/critical violations, and a screenshot of the main state to `.harness/screenshots/<screen>.png`.
+     with no serious/critical violations, `expectNoOverflow(page)` at every viewport in `VIEWPORTS` and in each
+     state it visits (`web/e2e/helpers/layout.ts`), and a screenshot of the main state to
+     `.harness/screenshots/<screen>.png`. No pixel baseline yet (golden first: `harness/rules/testing.md`).
    Run them: they should fail.
 4. Build `web/src/pages/<Screen>.tsx` inside `PageShell` (or `NarrowShell` for auth and single-form screens) from
    the kit in `web/src/components/ui/`: lead with the screen's main figure or list, one primary action, the four
    states in the kit's patterns. A missing shared piece goes in `components/ui/` with the same tokens, not inline.
    Add the route to `web/src/router.tsx` and the nav item, if the screen has one, to the app shell.
-5. Run `make check` (it runs the web lint, typecheck, component tests and e2e when `web/` exists) until green.
-   Do not weaken tests to pass.
-6. Walk the checklist at the end of `harness/rules/design-system.md` against the screen and its screenshot; fix
-   any miss. Then run the `reviewer` subagent on this diff. Fix what it finds and add a test for each fix.
+5. **Checks and review together.** In ONE message, start `make check` (web lint, typecheck, component tests and e2e)
+   and launch the `reviewer` subagent on this diff. When the e2e run has written the screenshot, walk the checklist
+   at the end of `harness/rules/design-system.md` against the screen and the screenshot. Fix every check failure,
+   every checklist miss and every high and medium finding (a test for each finding), rerunning only this screen's
+   tests while you fix (`npx --prefix web vitest related <files> --run`,
+   `npx --prefix web playwright test e2e/<screen>.spec.ts`). Do not weaken tests to pass.
+6. When all fixes are in, run `make check` once more: that run is the gate. If the screen is SPEC.md's reference
+   screen for a prototype or mock, compare its screenshot with the prototype at every spec viewport and theme and
+   fix the differences now, before other screens copy its layout.
 7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen
    that renders only fixture or empty data, or greys out a feature for lack of a source, is not `delivered`.
 8. Do not commit. Start the reply with the review flag: 🟡 SPOT-CHECK (the screenshot against the design-system checklist, one error state, the axe result), or 🔴 if the screen handles payment, auth or anything irreversible. Then reply: screen done, test counts (component + e2e), axe result, design checklist result (all ticked, or which item was skipped and why), **Not delivered** (this screen's audit rows that are not `delivered`, or "none"), anything deferred, then the

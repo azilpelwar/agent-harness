@@ -4,6 +4,8 @@
 #
 #   auto-checkpoint.sh start            create (or reuse) branch auto/<timestamp>, write .harness/mode, create docs/auto/
 #   auto-checkpoint.sh commit "<msg>"   make check (once the app is scaffolded), guards, then commit everything. Never pushes.
+#                                       make check reuses the step's last full pass when nothing changed since
+#                                       (scripts/check.sh pass cache), so a green step is not tested twice.
 #   auto-checkpoint.sh end              clear .harness/mode and print the branch summary
 #   auto-checkpoint.sh status           print mode, branch and checkpoint count
 #   auto-checkpoint.sh inbox-done <file> move a processed change request from docs/auto/inbox/ to inbox/done/
@@ -40,7 +42,7 @@ case "${1:-}" in
     echo auto > "$mode_file"
     [ -f docs/auto/AUTO-DECISIONS.md ] || printf '# Auto-mode decisions\n\nEvery call the orchestrator made in place of the human. Format: harness/rules/auto-mode.md.\n' > docs/auto/AUTO-DECISIONS.md
     [ -f docs/auto/BLOCKERS.md ] || printf '# Human-only needs\n\nWorked around, blocked or resolved. Format: harness/rules/auto-mode.md.\n' > docs/auto/BLOCKERS.md
-    [ -f docs/auto/RUN.md ] || printf '# Run log\n\n`time · step · flag · result · tests · commit`\n\n' > docs/auto/RUN.md
+    [ -f docs/auto/RUN.md ] || printf '# Run log\n\n`time · step · flag · result · tests · minutes · commit`\n\n' > docs/auto/RUN.md
     [ -f docs/auto/inbox/README.md ] || printf '# Inbox\n\nDrop a change request here as a .md file while auto mode runs. It is picked up before the next step.\n' > docs/auto/inbox/README.md
     touch docs/auto/inbox/done/.gitkeep
     echo "Auto mode on."

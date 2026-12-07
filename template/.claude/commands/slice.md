@@ -32,7 +32,8 @@ own the plan, the shared files, every DB/test run, the join and the review.
    they must fail for the right reason (missing routes, not syntax). Snapshot them for the gate:
    `mkdir -p .harness && cp test/<module>.test.ts .harness/<module>.wave1.test.ts` (.harness/ is gitignored).
 4. **Wave 2 — green.** Launch the implementation subagent(s) (c) in ONE message, giving them the test file path.
-   Meanwhile, register routes and add any error codes yourself (shared files).
+   Meanwhile, register routes and add any error codes yourself (shared files), plus a stub entry in any other
+   registry or index the module must appear in (AGENTS.md "Shared files"), so the code is reachable the moment it exists.
 5. **Join and validation gate (mandatory — the result must be at least as good as a single-agent run).**
    Subagent summaries are claims, not evidence. For EVERY subagent task:
    - Read its full diff (`git diff` + new files), never just its summary.
@@ -46,11 +47,15 @@ own the plan, the shared files, every DB/test run, the join and the review.
    - Tests: they failed in Wave 1 for the right reason and pass now; `diff .harness/<module>.wave1.test.ts test/<module>.test.ts` —
      no test deleted, skipped (`.skip`/`.todo`), loosened (weaker assertion, status range instead of exact code)
      or moved into the implementer's files. If a test was wrong, fix it yourself and say why.
-   Fix any gap yourself or re-run that task with a corrected prompt. Then `make check` until green.
+   Fix any gap yourself or re-run that task with a corrected prompt.
    **Do not continue to step 6 until every task passes this gate.**
-6. Run the `reviewer` subagent on this slice's diff, then self-review against `harness/rules/security.md` and
-   `harness/rules/correctness.md`: ownership in every query? transactions? input limits? Fix anything missing and
-   add a test for it.
+6. **Checks and review together.** In ONE message, start `make check` and launch the `reviewer` subagent on this
+   slice's diff (it only reads, so it never waits for the checks). Meanwhile self-review against
+   `harness/rules/security.md` and `harness/rules/correctness.md`: ownership in every query? transactions? input
+   limits? Fix every check failure and every high and medium finding, adding a test for each finding; while fixing,
+   rerun only the affected tests (`harness/rules/testing.md`, "Inner loop vs gate"). When all fixes are in, run
+   `make check` once more: that run is the gate. A green `make check` on unchanged code is never repeated (the pass
+   cache returns at once).
 7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
    Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):
@@ -64,7 +69,8 @@ own the plan, the shared files, every DB/test run, the join and the review.
    anything deferred, then the "Ready to commit" block with suggested message `feat(<module>): <summary>`.
    Remind the human to `/clear` after committing.
 
-**Subagent rules (put them in every prompt):** never run tests, `make`, migrations, `docker` or anything that
-touches the database — only the main agent does; edit only the files you were given; do not commit; report the
+**Subagent rules (put them in every prompt):** never run `make`, migrations, `docker`, the full suite, API tests
+or anything that touches the database or a server — only the main agent does (component or pure unit tests on
+your own files only are allowed, as in `/wave`); edit only the files you were given; do not commit; report the
 files changed and any assumption about the interface. An agent without subagents (e.g. Codex) does the same tasks
 in sequence, in the same order, and still runs the step 5 gate on its own diff.

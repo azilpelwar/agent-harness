@@ -11,9 +11,11 @@ Write all code now; do not copy from elsewhere (except the design-system files f
 
 ## Create
 1. `package.json` (type: module) with scripts: `dev`, `build` (tsc), `start` (node dist/server.js),
-   `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), `format`. Install the stack from AGENTS.md.
+   `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), `format` (prettier --write .), `format:check`
+   (prettier --check .; `make check` and the Stop hook run it). Install the stack from AGENTS.md.
 2. `tsconfig.json` (strict, NodeNext, outDir dist), ESLint flat config (ignores `web/` and `harness/`, which are
-   not part of the API build), Prettier config, `vitest.config.ts`
+   not part of the API build), Prettier config plus a `.prettierignore` (dist, coverage, `.harness/`, `harness/`,
+   `.claude/`, `docs/`, `*.md`, lockfiles, `web/` if it gets its own Prettier), `vitest.config.ts`
    (globalSetup runs migrations on `app_test`, `fileParallelism: false`; `DATABASE_URL` defaults to
    `TEST_DATABASE_URL` or `postgres://app:app@localhost:<DB_DEV_PORT>/app_test`).
 3. `src/config.ts` — zod-parsed env with defaults: `PORT=3000`, `DATABASE_URL=postgres://app:app@db:5432/app`,
@@ -48,6 +50,7 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 
 12. `web/package.json` (type: module) with scripts: `dev` (vite), `build` (tsc -b && vite build), `preview`,
     `lint`, `typecheck` (tsc --noEmit), `test` (vitest run), `e2e` (playwright test). Install the Frontend profile.
+    The root `format` / `format:check` scripts cover `web/` too (one Prettier config for the repo).
 13. Vite + React + TypeScript (strict) + Tailwind (with `@tailwindcss/forms`). `vite.config.ts` proxies `/api` →
     `http://localhost:3000` (rewriting away the `/api` prefix) so the browser never needs CORS, and maps the
     `@/` alias to `src/`. Vitest with jsdom + Testing Library setup.
@@ -65,10 +68,17 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     the kit's loading, error and success patterns.
 15. `web/src/pages/Home.test.tsx`: loading, error and success states with the client mocked.
 16. Playwright: `web/playwright.config.ts` with two `webServer`s it starts itself, the API (`npm run dev` in the
-    repo root, `DATABASE_URL=postgres://app:app@localhost:<DB_DEV_PORT>/app_e2e`, port 3000) and the web dev server
-    (port 5173), `reuseExistingServer: true`, chromium only. Add `app_e2e` to `docker/db-init.sql`.
+    repo root, `PORT=$E2E_API_PORT`, `DATABASE_URL=postgres://app:app@localhost:<DB_DEV_PORT>/app_e2e`) and the web
+    dev server (`vite --port $E2E_WEB_PORT --strictPort`, its `/api` proxy pointed at `E2E_API_PORT`), ports read from
+    `process.env` with the `harness.env` values as defaults (3100 / 5174), **`reuseExistingServer: false`** (a
+    leftover server would serve old code or the wrong database; `scripts/e2e-ports.sh` clears or reports one before
+    each run), `workers: Number(process.env.E2E_WORKERS ?? 1)`, chromium only. Add `app_e2e` to `docker/db-init.sql`.
+    `web/e2e/helpers/layout.ts`: `expectNoOverflow(page)`, which asserts
+    `document.documentElement.scrollWidth <= clientWidth` and lists the widest offending elements in the failure
+    message, and `VIEWPORTS` (default `[{ width: 375, height: 800 }, { width: 1280, height: 800 }]`; use the
+    viewports SPEC.md names instead, if it names any). Every screen spec runs it at each viewport.
     `web/e2e/home.spec.ts`: home page loads, shows "ok" from /health, axe scan has no serious/critical violations,
-    screenshot to `../.harness/screenshots/home.png`.
+    `expectNoOverflow` at every viewport, screenshot to `../.harness/screenshots/home.png`.
 17. `web/Dockerfile`: multi-stage, build with `node:22-alpine`, serve `dist/` with `nginx:alpine`.
     `web/nginx.conf`: SPA fallback (`try_files $uri /index.html`) and `location /api/ { proxy_pass http://app:3000/; }`.
 18. `docker-compose.yml`: add `web` (build `./web`, ports `8080:80`, `depends_on: app: condition: service_healthy`).

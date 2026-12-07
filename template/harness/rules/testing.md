@@ -35,4 +35,24 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
 - `make check` fails on `.only` / `.skip` anywhere in tests.
 
 ## Speed
-- Whole suite should run in < 30s. If slower, find the slow setup, don't skip tests.
+- Whole suite should run in < 30s (API) and e2e in a few minutes. If slower, read `.harness/timings.log` (every
+  `make check` phase's duration), find the slow setup, don't skip tests.
+- **Inner loop vs gate.** While fixing a failure or a review finding, rerun only what the change can affect:
+  `npx vitest run test/<module>.test.ts` or `npx vitest related <changed files> --run`; web:
+  `npx --prefix web vitest related <files> --run`, `npx --prefix web playwright test e2e/<screen>.spec.ts`
+  (or `--only-changed`). The full `make check` runs once when the fixes are in: it is the gate, and nothing is
+  checkpointed or handed over without it.
+- **Never rerun a green suite on unchanged code.** `make check` reuses its last full pass when the fingerprint is
+  unchanged (working tree incl. untracked files, installed deps, Node, SKIP_E2E, .env), and the Stop hook and the
+  auto-mode checkpoint use the same cache. Any edit reruns everything. `/release` and CI use `FORCE=1`.
+- **E2E in parallel.** `E2E_WORKERS` in `harness.env` (default 1). Raise it only when every e2e spec creates its own
+  data (unique names/emails per test) and never depends on another spec's rows; read-only apps can raise it at once.
+
+## Visual regression baselines (only when SPEC.md asks for them)
+- **Golden first.** Baselines record the look, so they are made only after the look is settled: build the reference
+  screen first (the one SPEC.md's prototype or mock shows), match it against the prototype at every spec viewport
+  and theme, and finish the shared layout pieces (shell, spacing, cards, player bars...). Only then generate
+  baselines, in one dedicated step for all screens (`npx --prefix web playwright test --update-snapshots`), and
+  commit them together. Until then each screen's e2e spec asserts structure, axe and `expectNoOverflow`, not pixels.
+- After baselines exist, a diff is a failure to investigate. Update a baseline only for an intended visual change,
+  and say which ones and why in the reply.
