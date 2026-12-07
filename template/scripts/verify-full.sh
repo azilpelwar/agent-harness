@@ -86,7 +86,7 @@ case "${1:-}" in
     (
       cd "$wt" || exit 1
       # own databases, so the next slice's tests never share rows with this run
-      if [ -f docker-compose.yml ]; then
+      if [ "$CAP_DB" != "none" ] && [ -f docker-compose.yml ]; then
         for name in app_verify app_verify_e2e; do
           docker compose -f "$root/docker-compose.yml" $( [ -f "$root/docker-compose.dev.yml" ] && echo -f "$root/docker-compose.dev.yml") \
             exec -T db psql -U app -d app -qc "CREATE DATABASE $name" >/dev/null 2>&1 || true

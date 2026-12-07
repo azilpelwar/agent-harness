@@ -9,6 +9,22 @@ Ports and the health route come from `harness.env` (`APP_PORT`, `HEALTH_PATH`, `
 which `/spec-to-plan` set from SPEC.md. Below, `3000`, `/health`, `8080` and `55432` mean those values: write the real ones.
 Write all code now; do not copy from elsewhere (except the design-system files from `harness/design/`, step 13).
 
+**Capabilities first.** Read the `CAP_*` values in `harness.env` (set by `/spec-to-plan`) and build only what is on:
+- `CAP_API=no` (frontend-only): skip the server parts of steps 3–9 (no `src/`, no app container). Keep a root
+  `package.json` for tooling (`lint`, `typecheck`, `format`, `format:check`, and `test` = `vitest run
+  --passWithNoTests`), and let the web container answer `HEALTH_PATH` with `HEALTH_BODY` (an nginx `location`).
+- `CAP_DB=none`: skip steps 4 and 7, the `db` service, `docker-compose.dev.yml` and `docker/db-init.sql`; vitest has
+  no global setup; the health route returns `HEALTH_BODY` without a database call.
+- `CAP_LLM=yes` (`harness/rules/llm.md`): `src/llm/` with the adapter interface, the live and recorded
+  implementations switched by `LLM_MODE` (default `recorded` in tests), `test/fixtures/llm/`, `test/evals/`, and
+  scripts `eval` and `llm:record`. The key's env var goes in `.env.example`, never a value.
+- `CAP_MEDIA≠none` (`harness/rules/media.md`): `src/storage/` interface with a local-volume adapter (a named volume
+  in compose), `test/fixtures/media/` with tiny samples, and `ffmpeg`/`ffprobe` in the image if audio or video is on.
+- `CAP_JOBS=yes`: `src/worker.ts` (same image, own compose service `worker`, graceful shutdown) and an in-process
+  runner for tests.
+- `CAP_REALTIME=yes`: the websocket/SSE plugin registered in `buildApp()` behind the same auth.
+- `CAP_UI=yes`: the Web UI section below (`docs/SCREENS.md` exists exactly when it is yes).
+
 ## Create
 1. `package.json` (type: module) with scripts: `dev`, `build` (tsc), `start` (node dist/server.js),
    `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), `format` (prettier --write .), `format:check`
@@ -45,7 +61,7 @@ Write all code now; do not copy from elsewhere (except the design-system files f
     Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
     with a message when its secrets are not set, so a fresh fork stays green.
 
-## Web UI — only if `docs/SCREENS.md` exists
+## Web UI — only if `CAP_UI=yes` (`docs/SCREENS.md` exists)
 If `docs/SCREENS.md` does not exist, skip this section entirely: the project is API-only.
 Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then create `web/` as its own package:
 

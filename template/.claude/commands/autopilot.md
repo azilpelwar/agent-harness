@@ -79,7 +79,7 @@ Arguments:
    | S20 | docs | docs | | | todo | |
    | S21 | release check | release | | | todo | local only, never push |
    ```
-   Status is one of `todo | doing | done | blocked | skipped`. Take the groups from the waves in docs/PLAN.md's
+   Each build row's notes name its story card (`ST-nn`). Status is one of `todo | doing | done | blocked | skipped`. Take the groups from the waves in docs/PLAN.md's
    Parallel plan (`group` = `w<n>`), at most `MAX_PARALLEL` steps per group (`harness.env`, default 5); split a
    bigger wave into two groups. Give two steps the same `group` only if their write
    sets are disjoint (`harness/rules/auto-mode.md`, "Parallel work"): API slices almost never share a group (they

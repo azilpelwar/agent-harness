@@ -19,6 +19,8 @@ along with all harness rules so they're always in context.
 
 ## Claude Code specifics
 
+- No spec yet: `/spec-draft "<idea>"` writes SPEC.md from `SPEC.template.md`. Each slice and screen is built from its
+  story card in `docs/stories/` (written by `/spec-to-plan`).
 - Workflows are slash commands in `.claude/commands/` (`/spec-to-plan`, `/scaffold`, `/slice <name>`, ...). Prefer them.
 - When docs/PLAN.md's Parallel plan puts several slices or screens in one wave, build them with `/wave <n>`:
   one subagent per item, never more than `MAX_PARALLEL` (default 5) at once.

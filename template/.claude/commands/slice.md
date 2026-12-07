@@ -17,11 +17,14 @@ own the plan, the shared files, every DB/test run, the join and the review.
 1. `./scripts/verify-full.sh wait`: the previous step's background full verify must be green. If it failed, fix
    that first (it belongs to the previous step), gate the fix with `make check` (it runs the full suite while a
    verify is failed), and only then start this slice.
-   Re-read the slice in docs/PLAN.md and its endpoints in docs/API.md, including every `[CR-n.k]` line merged into
-   it and the `## CR integration` checklist items for this slice: they are part of the slice's scope and tests.
+   Read the slice's story card `docs/stories/ST-nn-<slice>.md` (format: `docs/stories/README.md`) and set its
+   `Status: doing`. The card is the scope: its acceptance criteria (including `CR-n.k` rows) are the tests to write,
+   its Interfaces and Files are the task split, its Out of scope is what not to build. Read its endpoints in
+   docs/API.md and the SPEC.md lines each criterion cites. If the card is missing or a criterion is ambiguous, fix
+   the card first (and log the reading in docs/DECISIONS.md); never build from memory of the plan.
 2. **Task split (no code yet).** List the slice's tasks, each with the exact files it owns (creates or edits).
    Typical tasks: (a) migration `migrations/NNN_<module>.sql` (next free number), (b) tests `test/<module>.test.ts`
-   from the slice's test list, (c) `src/modules/<module>/` schema.ts + repo.ts + service.ts + routes.ts,
+   with one test per acceptance criterion, named exactly as the card's Test column, (c) `src/modules/<module>/` schema.ts + repo.ts + service.ts + routes.ts,
    (d) the docs/API.md section. Split (c) further only if it has sub-resources with disjoint files.
    **You keep the shared files** listed under "Shared files" in AGENTS.md (route registration, error codes,
    plugins, config, docs/PLAN.md, docs/DECISIONS.md). Two tasks may run in parallel only if their file lists do not
@@ -46,8 +49,9 @@ own the plan, the shared files, every DB/test run, the join and the review.
 5. **Join and validation gate (mandatory — the result must be at least as good as a single-agent run).**
    Subagent summaries are claims, not evidence. For EVERY subagent task:
    - Read its full diff (`git diff` + new files), never just its summary.
-   - Check it against the slice's SPEC.md lines and every item in the PLAN.md test list: each listed test exists
-     and asserts the exact status, error code and response fields; each endpoint matches docs/API.md.
+   - Check it against the card: every acceptance criterion has its named test, and that test asserts exactly the
+     criterion's Then (status, error code, response fields) from the cited SPEC.md line; each endpoint matches
+     docs/API.md; nothing from Out of scope was built.
    - Cross-module consistency: error codes come from the shared error catalogue (no new ad-hoc strings), shared
      helpers are used instead of re-implemented (pagination, auth/role guards, time handling, event emit), naming
      and types match other modules, and the interface the other tasks call actually exists with that signature.
@@ -71,7 +75,8 @@ own the plan, the shared files, every DB/test run, the join and the review.
    Then start the background full verify: `./scripts/verify-full.sh start`. It runs every test on a frozen
    snapshot of exactly this code, in its own worktree, databases and ports, while you write the reply (and, in auto
    mode, while the next step starts). Nothing is committed on top of this slice until it passes.
-7. Update docs/API.md if anything differs from the plan. Mark the slice done in docs/PLAN.md. Tick each CR checklist
+7. Update docs/API.md if anything differs from the plan. Set the card's `Status: done` (`make check` then verifies
+   every criterion's test exists by name) and mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.
    Update this slice's rows in docs/SPEC-AUDIT.md honestly (statuses in `.claude/commands/spec-audit.md`):
    `delivered` only if you saw it work against the real source or service; otherwise `fixture-only`, `partial`,

@@ -104,6 +104,7 @@ phase lint      npm run -s lint
 phase typecheck npm run -s typecheck
 phase format    format_check
 phase focused   focused
+if ls docs/stories/ST-*.md >/dev/null 2>&1; then phase stories ./scripts/story-check.sh; static+=(stories); fi
 if [ $has_web = 1 ]; then
   phase web-lint      npm --prefix web run -s lint
   phase web-typecheck npm --prefix web run -s typecheck

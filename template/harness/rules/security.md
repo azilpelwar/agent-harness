@@ -59,6 +59,13 @@ rule applies, `/security-audit` writes tests for it and `/redteam` probes it fro
   `Content-Type` from the detected type, `X-Content-Type-Options: nosniff`, and `Content-Disposition` where needed.
 - **Logs**: run the app's own log output through a scan (passwords, tokens, JWTs, card or account numbers, secrets,
   one-time codes): pino `redact` paths cover request bodies and headers, not only `authorization`.
+- **LLM features** (`CAP_LLM=yes`, `harness/rules/llm.md`): prompt injection through every user field that reaches a
+  prompt (instructions to ignore rules, leak the system prompt, call tools, change the output format); model output
+  treated as untrusted (schema-validated, never executed or rendered as HTML); rate limits and a cost cap on every
+  endpoint that triggers a call (cost abuse is a denial of service); no secrets or other users' data in prompts.
+- **Media** (`CAP_MEDIA≠none`, `harness/rules/media.md`): streaming size limits, magic-byte and probe type checks,
+  decompression bombs, oversized dimensions or durations, tool argument injection, per-file access checks, signed
+  URL expiry, range-request handling.
 - **Tokens or codes users present** (invites, reset links, access codes, passes): unguessable (≥128 bits), single use where the
   spec implies it, compared in constant time, rate limited.
 

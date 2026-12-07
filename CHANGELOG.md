@@ -1,5 +1,26 @@
 # Changelog (harness)
 
+## [0.12.0] — 2026-12-07
+Planning and spec structure: every build starts from a spec in a known shape, the harness adapts to what the product
+needs, and every slice has a standard story card.
+### Added
+- `SPEC.template.md`: requirement ids, a capabilities table, numbered sections for flows, scope, functional rules,
+  API, screens, LLM behaviour (uses, output schema, example set, cost cap, fallback, safety), media (formats, limits,
+  storage, processing), jobs, integrations, data, non-functional, edge cases, acceptance, runtime profile.
+- `/spec-draft`: idea → SPEC.md in the template, guesses tagged `(assumed)`, at most 10 questions, never overwrites
+  an existing SPEC.md.
+- Capabilities `CAP_UI`, `CAP_API`, `CAP_DB`, `CAP_AUTH`, `CAP_LLM`, `CAP_MEDIA`, `CAP_JOBS`, `CAP_REALTIME` in
+  `harness.env`, set by `/spec-to-plan`; `/scaffold` builds only what is on (frontend-only, no-database, LLM adapter,
+  storage adapter, worker, realtime); the Makefile and hooks skip Postgres when `CAP_DB=none`.
+- `harness/rules/llm.md` and `harness/rules/media.md`; LLM and media blocks in the feature-specific attacks;
+  `make eval` for live LLM evals (never part of `make check`).
+- Story cards: `docs/stories/README.md` (format), one `ST-nn` card per slice and screen from `/spec-to-plan`;
+  `scripts/story-check.sh` (in `make check`) for card format, spec-id coverage, named tests and done cards' tests.
+### Changed
+- `/spec-to-plan` decides every capability (not only UI), writes story cards before PLAN.md, and PLAN.md holds the
+  order while cards hold the detail. `/slice`, `/ui-slice`, `/wave` build from the card and gate each criterion;
+  `/change-request` adds `CR-n.k` rows to cards; the reviewer checks criteria against tests.
+
 ## [0.11.0] — 2026-12-07
 Lessons from a real auto-mode UI build (a mid-scale app, 14-15 hours, an 11.6-minute suite): the full suite ran 3-4
 times per step on unchanged code, a second agent re-ran each batch's tests because subagents could not register their

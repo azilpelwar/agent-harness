@@ -12,7 +12,8 @@ Build ONE screen from docs/SCREENS.md, following `harness/rules/ui.md` (behaviou
 If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
 
 1. `./scripts/verify-full.sh wait` (as in `/slice` step 1: a failed verify is fixed before anything else).
-   Re-read the screen in docs/SCREENS.md: route, API calls, states, user actions. Check that every API call it
+   Read the screen's story card (`docs/stories/ST-nn-<screen>.md`, set `Status: doing`): its criteria are the
+   component and e2e tests to write, named as in its Test column. Re-read the screen in docs/SCREENS.md: route, API calls, states, user actions. Check that every API call it
    needs is already built and tested (its `/slice` is done in docs/PLAN.md). If not, stop and say which slice is missing.
 2. Add the request/response types to `web/src/api/types.ts` exactly as in docs/API.md, and a TanStack Query hook
    per call in `web/src/hooks/`.
@@ -42,7 +43,7 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    mode, while the next step starts). Nothing is committed on top of this slice until it passes. If the screen is SPEC.md's reference
    screen for a prototype or mock, compare its screenshot with the prototype at every spec viewport and theme and
    fix the differences now, before other screens copy its layout.
-7. Mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen
+7. Set the card's `Status: done` and mark the screen done in docs/SCREENS.md (and docs/PLAN.md). Update its rows in docs/SPEC-AUDIT.md: a screen
    that renders only fixture or empty data, or greys out a feature for lack of a source, is not `delivered`.
 8. Do not commit. Start the reply with the review flag: 🟡 SPOT-CHECK (the screenshot against the design-system checklist, one error state, the axe result), or 🔴 if the screen handles payment, auth or anything irreversible. Then reply: screen done, test counts (component + e2e), axe result, design checklist result (all ticked, or which item was skipped and why), **Not delivered** (this screen's audit rows that are not `delivered`, or "none"), anything deferred, then the
    "Ready to commit" block with suggested message `feat(web): <screen> screen`. Its UI section gives the URL

@@ -22,7 +22,8 @@ Your choice is one of:
 - Never more than one tier below. If you are already on the lowest tier, subagents inherit your model.
 If you cannot tell which tier you are on, use `inherit` for everything.
 
-**Brief a lighter model fully.** A model one tier below gets everything it needs in the prompt, so it never guesses:
+**Brief a lighter model fully.** A model one tier below gets everything it needs in the prompt, so it never guesses.
+The story card (`docs/stories/`) already holds most of it: paste the relevant parts, not a summary.
 1. Goal in one sentence, and the spec lines (SPEC.md line numbers, docs/API.md section) it implements.
 2. The exact files it owns (create or edit) and "edit nothing else".
 3. The interfaces it must match: exported names, argument and return types, error codes, route paths, copied in.

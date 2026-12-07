@@ -35,6 +35,23 @@ cd ../my-new-app && cp /path/to/spec.md SPEC.md && claude
 
 The installer never overwrites existing files unless you pass `--force`.
 
+## Writing the spec, and how it shapes the build
+
+- **`SPEC.template.md`** is the spec format: numbered, testable requirements (`FR-n`, `API-n`, `UI-n`, `LLM-n`,
+  `MED-n`, ...), scope and out of scope, limits, edge cases, acceptance criteria and a runtime profile. No spec yet?
+  `/spec-draft "<your idea>"` fills the template, tags every guess `(assumed)` and asks you only what it cannot infer.
+  A free-form spec still works: `/spec-to-plan` lists the template sections it leaves empty as open questions.
+- **Capabilities** (spec §1 → `CAP_*` in `harness.env`): UI, API, database, auth, LLM, media (image, audio, video),
+  background jobs, realtime. They switch layers on or off everywhere: an API-only app gets no `web/`, a frontend-only
+  app no server, `CAP_DB=none` no Postgres; LLM products get `harness/rules/llm.md` (adapter, recorded responses so
+  checks never call a live model, `make eval`, cost limits, prompt-injection tests); media products get
+  `harness/rules/media.md` (streamed limits, probes, background processing, a storage adapter).
+- **Story cards** (`docs/stories/ST-nn-<name>.md`, format in `docs/stories/README.md`): `/spec-to-plan` writes one
+  per slice and screen, with acceptance criteria as Given / When / Then rows, each tied to a SPEC line and a named
+  test, plus interfaces, files, dependencies, risk and out of scope. `/slice` builds from the card, subagent briefs
+  come from it, the gate checks each criterion's test, and `scripts/story-check.sh` (in `make check`) fails when a
+  spec id is in no card, a criterion names no test, or a done card's test does not exist.
+
 ## How each agent picks it up
 
 | | Claude Code | Codex | Cursor (`--cursor`) |
