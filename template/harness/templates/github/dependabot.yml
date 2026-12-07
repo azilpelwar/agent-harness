@@ -1,12 +1,19 @@
 # Copied by /scaffold to .github/dependabot.yml. Remove the /web entries for an API-only project.
 # Minor and patch updates come as one grouped PR per directory; each major comes alone, because a major can change
 # APIs and gets its own story card (/deps). Security updates are opened as soon as an alert appears.
+# Runtime majors (the Node.js image and @types/node) never come from Dependabot: it cannot tell an LTS major
+# from an odd-numbered or non-LTS one (it proposed Node 25 and @types/node 26 on a Node 22 app). They move only when
+# /deps re-checks the LTS line and updates the docs/PLAN.md Versions table (harness/rules/versions.md).
+# Minor and patch updates of those still arrive.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -14,12 +21,18 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /web]
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

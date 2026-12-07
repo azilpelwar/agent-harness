@@ -15,6 +15,10 @@ PR; otherwise triage everything open.
    GitHub and `gh` works: open Dependabot PRs (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100"`, author
    `dependabot[bot]`) and open alerts (`gh api "repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100"`).
    Without `gh` access, work from `make deps` and say so.
+   A major that moves a runtime off its LTS line (an odd Node.js major, a non-LTS or pre-release) is **rejected**,
+   not planned: say so in the table (`harness/rules/versions.md`). `@types/node` majors follow the Node.js runtime.
+   Dependabot skips runtime majors on purpose, so check the LTS line here (`https://nodejs.org/dist/index.json`):
+   if a newer Active LTS than the docs/PLAN.md Versions row exists, it gets a step-4 card.
 2. **Triage table** in the reply: `package | from → to | kind (security / patch / minor / major) | severity |
    runtime or dev | used by (API, web, build, tests) | action`. Read each package's release notes or changelog for
    the versions you skip over; a "minor" that changes behaviour the app relies on is treated as a major.

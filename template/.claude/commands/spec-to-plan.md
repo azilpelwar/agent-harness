@@ -50,6 +50,10 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    Run `./scripts/story-check.sh`: every spec id lands in a card (or in docs/SPEC-AUDIT.md as `deferred`), every
    criterion names a test, every dependency exists. It must pass.
    Then write `docs/PLAN.md`:
+   - **Versions** first (`harness/rules/versions.md`): one row per runtime, database, framework and tool the build
+     will install, each looked up now (registry or release page, never from memory): current Active LTS for
+     runtimes, newest stable major otherwise, no odd-numbered/non-LTS or pre-release majors. `/scaffold` installs
+     exactly these.
    - Cards in build order (auth first, then resources by dependency), one line each: `ST-nn · name · command ·
      depends on · risk`, linking the card. The card holds the detail; PLAN.md holds the order.
    - Risks: anything likely to be attacked or to break under load.

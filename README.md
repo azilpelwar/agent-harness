@@ -230,7 +230,9 @@ Playwright needs its browser once per machine: `npx --prefix web playwright inst
 
 ## Default profile
 
-Node 22 + TypeScript · Fastify 5 · zod · PostgreSQL 16 (`pg`, raw parameterized SQL) · Vitest · k6 · Docker Compose.
+Node.js LTS + TypeScript · Fastify · zod · PostgreSQL (`pg`, raw parameterized SQL) · Vitest · k6 · Docker Compose.
+Versions are not pinned in the harness: `/spec-to-plan` looks up the current LTS / stable release of each tool and
+records it in the project's docs/PLAN.md Versions table (`harness/rules/versions.md`).
 UI (only when the spec has one): React 19 · Vite · TanStack Query · Tailwind + design-system kit · Line Awesome icons · Inter · Vitest + Testing Library · Playwright + axe · nginx.
 
 ## Adapting it to your project

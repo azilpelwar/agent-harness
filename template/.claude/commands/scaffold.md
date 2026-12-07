@@ -52,9 +52,9 @@ Write all code now; do not copy from elsewhere (except the design-system files f
    that runs `SELECT 1` and returns exactly `HEALTH_BODY` with `application/json` (`make fresh-clone` checks it byte for byte).
 6. `src/server.ts`: run migrations → build app → listen on `0.0.0.0:PORT`; SIGTERM/SIGINT → close app, end pool.
 7. `migrations/001_init.sql`: `CREATE EXTENSION IF NOT EXISTS pgcrypto;` only (tables come per slice).
-8. `Dockerfile`: multi-stage, `node:22-alpine`, `npm ci`, build, run as non-root `node` user, `CMD ["node","dist/server.js"]`.
+8. `Dockerfile`: multi-stage, `node:<Node.js major from the docs/PLAN.md Versions table>-alpine`, `npm ci`, build, run as non-root `node` user, `CMD ["node","dist/server.js"]`.
 9. `docker-compose.yml`:
-   - `db`: `postgres:16-alpine`, env `POSTGRES_USER/PASSWORD/DB=app`, healthcheck `pg_isready -U app`,
+   - `db`: `postgres:<major from the Versions table>-alpine`, env `POSTGRES_USER/PASSWORD/DB=app`, healthcheck `pg_isready -U app`,
      named volume, init script `docker/db-init.sql` creating databases `app_test` and `app_verify` (the background
      full verify's own database, `scripts/verify-full.sh`), **no host port** (a reviewer's
      machine may already run Postgres on 5432).
@@ -64,6 +64,9 @@ Write all code now; do not copy from elsewhere (except the design-system files f
      always uses both files for local work; a fresh clone uses `docker-compose.yml` alone.
 10. `.dockerignore` (node_modules, dist, .git, .harness), `.env.example` documenting every variable.
 11. `test/health.test.ts` + `test/helpers/` (app factory, db reset).
+11a. Pin the Node.js major from the Versions table in `.nvmrc` (CI reads it) and in `engines.node` in
+    `package.json` (`>=<major>`). `@types/node` uses the same major. Install every package at the version its
+    Versions row says; a package missing from the table gets a row first (`harness/rules/versions.md`).
 11b. CI: copy `harness/templates/github/workflows/ci.yml` and `weekly.yml` to `.github/workflows/`, and
     `harness/templates/github/dependabot.yml` to `.github/dependabot.yml` (drop its `/web` entry if there is no UI).
     Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
@@ -113,7 +116,7 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     (`html[data-theme="dark"]`), with `'light'` and with `'no-preference'` it loads light; `page.emulateMedia`
     switching the scheme while open re-themes the page; the toggle switches theme, the choice survives a reload, and
     toggling back to the system's theme follows the system again; axe passes in both themes.
-17. `web/Dockerfile`: multi-stage, build with `node:22-alpine`, serve `dist/` with `nginx:alpine`.
+17. `web/Dockerfile`: multi-stage, build with the same `node:<major>-alpine`, serve `dist/` with `nginx:alpine`.
     `web/nginx.conf`: SPA fallback (`try_files $uri /index.html`) and `location /api/ { proxy_pass http://app:3000/; }`.
 18. `docker-compose.yml`: add `web` (build `./web`, ports `8080:80`, `depends_on: app: condition: service_healthy`).
     The API stays on 3000 for API clients; people use the UI on 8080.
