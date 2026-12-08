@@ -4,7 +4,7 @@
 set -uo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/harness-test.XXXXXX")"
+tmp="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/harness-test.XXXXXX")" && pwd)"   # cd+pwd: macOS TMPDIR ends in / and would give a // path
 trap 'rm -rf "$tmp"' EXIT
 pass=0; failures=0
 # TEST_BASH=/bin/bash runs the installer under the macOS system bash (3.2).
