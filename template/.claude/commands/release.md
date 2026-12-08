@@ -1,5 +1,5 @@
 ---
-description: "Pre-release checklist: spec audit, open change requests, checks, fresh-clone proof, secret scan, red team, docs"
+description: "Pre-release checklist: spec audit, open change requests, checks, fresh-clone proof, secret scan, red team, docs, manual-intervention answer"
 ---
 
 # /release
@@ -26,13 +26,30 @@ with the same name, so a project `/ship` silently never runs.)
 3b. Red team: `docs/REDTEAM.md` is newer than the last code change, was written by the isolated attacker (it does
    not say "not isolated", or the human accepted that), and `make redteam` passes. If not, run `/redteam` first.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
-5. Interventions: if `docs/harness/INTERVENTIONS.md` has no entries but the human stepped in during the build
-   (pasted fix instructions, interrupted a run, fixed something by hand), list the ones you can see and ask
-   whether to log them with `/intervention`.
+5. Interventions (hard gate, always asked, even when the log already has entries). Run the steps above first,
+   then end the reply with this question and stop:
+   **"Did you step in manually at any point in this build? For example: pasted fix instructions, interrupted or
+   re-ran a step, fixed code or config by hand, answered something the harness should have known. Reply `no`, or
+   `yes` with what happened."**
+   Under it, list the step-ins you can see in this conversation (or "none visible") as hints for the human. They are
+   not entries: you do not know what happened outside this session.
+   - The release is **not finished** until the human answers. Until then, step 5 is ❌ and the reply says
+     "Release not ready: waiting for your answer on manual interventions." Do not treat silence, "looks good",
+     "ship it" or an answer to another question as an answer to this one; ask again.
+   - Never answer it yourself, never infer `no` from an empty log, and never write an entry the human did not
+     describe or confirm. In auto mode the orchestrator and `product-owner` do not answer it either.
+   - `yes`: run `/intervention` once per step-in the human names, filled from their words; show each entry and let
+     them correct it. Then add the check-in line below with `answer: yes, <n> logged`.
+   - `no`: add the check-in line with `answer: no`.
+   - Check-in line, under `## Release check-ins` in `docs/harness/INTERVENTIONS.md`:
+     `- <YYYY-MM-DD> · release at <git rev-parse --short HEAD> · answer: <answer>`.
+   - Then `./scripts/interventions-check.sh` must pass. It fails if code changed after the check-in, so a re-run of
+     `/release` after new code commits asks again.
 Start the reply with the review flag at 🔴 REVIEW CAREFULLY, then **Not delivered** (the full
    `./scripts/spec-audit.sh --gaps` output, accepted gaps included and marked) before anything else, then the
    pass/fail of each item above, docs/REDTEAM.md accepted risks, and the README quick start (try it yourself).
-   The release is not ready while any unaccepted gap remains, however green the checks are.
+   The release is not ready while any unaccepted gap remains, however green the checks are, or while the step 5
+   question is unanswered. End the reply with the step 5 question until it is answered.
 6. Do not commit or push. If `git status` is not clean, list the uncommitted files, give a suggested
    commit message, and ask the human to commit and push; `make fresh-clone` only tests committed code,
    so re-run step 2 after they commit. When clean, print the remote URL and the final commit hash.

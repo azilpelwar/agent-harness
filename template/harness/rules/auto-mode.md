@@ -28,6 +28,7 @@ This file applies **only** in auto mode. Auto mode is on when the human started 
 | "What to test yourself" | Run those commands yourself against the running app and record the result in `RUN.md` |
 | "Run /clear before the next step?" | Write everything the next step needs into files before the checkpoint. Never keep state only in chat |
 | `/intervention` | Not used for your own decisions. Anything the human had to do or answer goes in `docs/auto/BLOCKERS.md` |
+| `/release` step 5 (did the human step in?) | Never answered by you or `product-owner`. The release step stays ❌ on it; the final reply ends with the question, and the branch is not ready to merge until the human answers |
 
 Everything else in the harness still applies in full: the stack, every rule in `harness/rules/`, the definition of
 done, the Stop hook, the deny list, spec safety, and "never delete, skip or weaken a test". Auto mode removes

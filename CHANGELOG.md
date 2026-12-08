@@ -1,5 +1,21 @@
 # Changelog (harness)
 
+## [0.16.0] — 2026-12-08
+Preparing the repo to go public. `docs/harness/INTERVENTIONS.md` stayed empty in every project built so far, even
+when the human had stepped in, because `/release` only asked when it could see a step-in itself.
+### Added
+- `/release` step 5 is a hard gate: it always asks the human whether they stepped in manually, lists what it can see
+  only as hints, and stays ❌ ("Release not ready") until they answer. It never answers for them, never reads an
+  empty log as `no`, and never writes an entry they did not describe. `yes` runs `/intervention` per step-in.
+- Release check-in lines in `docs/harness/INTERVENTIONS.md` (`- <date> · release at <commit> · answer: ...`),
+  written only after the human answers, and `scripts/interventions-check.sh`, which fails when there is none or
+  when code changed after the last one.
+- Auto mode: neither the orchestrator nor `product-owner` answers the question; the final reply ends with it.
+- README "Built with this": TicketDrop, Gatehouse, GTA Atlas, Stepwise, Pulsewise, with a note that each carries
+  its own, differing copy of the template.
+### Changed
+- `/intervention` appends under `## Entries` and logs only step-ins the human made or confirmed.
+
 ## [0.15.0] — 2026-12-08
 Lessons from building a UI app with the harness: the full suite, every e2e spec and 188 pixel baselines ran on every
 step, review screenshots were generated and committed each time, and baselines made in a cloud sandbox failed in

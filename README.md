@@ -19,7 +19,7 @@ Whether an agent's output is good depends less on the model than on what surroun
 | **Independent review** | A subagent with fresh context reviews each slice | `.claude/agents/reviewer.md` |
 | **Feedback loops** | Lint, typecheck, tests, load tests, fresh-clone proof, plus a Stop hook that blocks "done" while checks fail | `Makefile`, `scripts/`, `.claude/settings.json` |
 | **Spec vs delivered** | One row per spec requirement with its status on real data; every gap reported first, release blocked until delivered or accepted | `docs/SPEC-AUDIT.md`, `/spec-audit`, `scripts/spec-audit.sh` |
-| **Improvement loop** | Every manual intervention is logged and turned into a harness fix | `/intervention`, `docs/harness/INTERVENTIONS.md` |
+| **Improvement loop** | Every manual intervention is logged and turned into a harness fix; `/release` will not finish until you say whether you stepped in | `/intervention`, `docs/harness/INTERVENTIONS.md` |
 
 The agent should never need a human to check something a script can check.
 
@@ -150,7 +150,7 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/spec-audit` | Every spec requirement checked against the running app on real data: `delivered` with evidence, or `fixture-only` / `partial` / `worked-around` / `missing` / `deferred`. Reply opens with "Not delivered"; README known limitations list the same gaps |
 | `/deps [package]` | Dependabot PRs, alerts and `npm audit`: security fixes and safe minors in one change behind a full check, majors as story cards, high or critical alerts never ignored without you |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
-| `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs |
+| `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs + asks whether you stepped in manually and stays unfinished until you answer (`scripts/interventions-check.sh`) |
 | `/intervention` | Logs a manual step-in for later harness improvement |
 | `/autopilot [preflight\|status\|step <id>]` | Auto mode: preflight checklist, then the whole workflow above with an orchestrator standing in for you (see "Two modes") |
 
@@ -300,6 +300,22 @@ Project-specific `make` targets (a data pipeline, an approval step, a data-cover
 which the harness Makefile includes. It is the project's file: agents may edit it and harness updates never touch it.
 `/scaffold` also copies CI from `harness/templates/github/` (`make check` plus a gitleaks secret scan on every PR,
 a weekly `npm audit` and image scan, Dependabot), and `/redteam` starts from `harness/templates/redteam/run.mjs`.
+
+## Built with this
+
+Apps built with this harness. Each project carries its own copy of the template as it was when that project
+started (and whatever it changed locally), so the copies differ from each other and from this repo.
+
+- [TicketDrop](https://github.com/azilpelwar/ticketdrop): event-ticketing backend API with seat holds, idempotent
+  orders and no overselling under concurrent load.
+- [Gatehouse](https://github.com/azilpelwar/gatehouse): ticketing API for event organizers: teams, inventory,
+  orders, waitlists, check-in, refunds and signed webhooks.
+- [GTA Atlas](https://github.com/azilpelwar/gta-atlas): bilingual map for comparing neighbourhoods across the
+  Greater Toronto Area on public data.
+- [Stepwise](https://github.com/azilpelwar/stepwise): animated, step-by-step explanations of classic
+  coding-interview problems.
+- [Pulsewise](https://github.com/azilpelwar/pulsewise): health app whose first module, FormCoach, coaches exercise
+  form (in progress).
 
 ## License
 
