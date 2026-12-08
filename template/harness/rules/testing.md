@@ -34,6 +34,21 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
   wrong or the spec reading is: fix the code, or stop and ask.
 - `make check` fails on `.only` / `.skip` anywhere in tests.
 
+## Size the check to the change
+Checks are scoped to what just changed. The full suite, the full e2e run, pixel baselines and screenshots of every
+screen are for milestones, not for every step.
+
+| Change | Run | Do not run |
+|---|---|---|
+| Small fix or enhancement (a few files, no new slice) | lint / typecheck / format, the tests of the changed files (`npx vitest related <files> --run`, web: `npx --prefix web vitest related <files> --run`), and the one e2e spec of a changed screen if behaviour on it changed. `make check` (affected scope) picks the same set | the full suite, every e2e spec, `make visual`, screenshots of unchanged screens |
+| Slice or screen (`/slice`, `/ui-slice`, `/wave`) | `make check`: affected scope (below) | a background full verify (unless `FULL_VERIFY` asks for one), `make visual` |
+| Milestone: before `/redteam`, `/spec-audit`, `/release`; CI on a pull request; whenever the human asks | `CHECK_SCOPE=full make check`, plus `make visual` when pixel baselines exist | — |
+
+- A change to a shared file (migrations, configs, lockfiles, shared UI pieces, test helpers) still selects
+  everything: the selector decides that, not the size of the diff.
+- Report the check in the reply in 2–4 lines: what ran (scope, counts), the result, and what was left for the next
+  milestone. No screenshot dumps (`harness/rules/ui.md`, "Screenshots").
+
 ## Speed
 - Whole suite should run in < 30s (API) and e2e in a few minutes. If slower, read `.harness/timings.log` (every
   `make check` phase's duration), find the slow setup, don't skip tests.
@@ -42,19 +57,21 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
   `npx --prefix web vitest related <files> --run`, `npx --prefix web playwright test e2e/<screen>.spec.ts`
   (or `--only-changed`). `make check` runs once when the fixes are in: it is the gate, and nothing is
   checkpointed or handed over without it.
-- **A slice's gate runs affected tests; full runs catch the rest.** `make check` defaults to
+- **A step's gate runs affected tests; full runs catch the rest at milestones.** `make check` defaults to
   `CHECK_SCOPE=affected`: static checks in full, plus the tests the change can reach since the last full pass
   (`scripts/affected-tests.sh`: the module's own tests, tests of modules that import it, tests and specs whose
   `@covers` header names it; anything shared, such as migrations, `src/` outside a module, test helpers, configs,
   lockfiles, shared UI pieces, means everything).
-- **Background full verify after every slice, so nothing slips.** As soon as a slice's affected gate passes, the
-  coordinator runs `./scripts/verify-full.sh start`: the whole suite on a frozen snapshot of exactly that code
-  (own worktree, `app_verify` databases, `VERIFY_*_PORT`s), while the reply is written or the next step starts.
-  Nothing is committed on top until it is green: every step starts with `./scripts/verify-full.sh wait`, and the
-  auto-mode checkpoint waits for it. If it fails, the failure is fixed first, against the slice that caused it, and
-  `make check` stays full until it passes. So a miss is never found a slice later. Synchronous full runs
-  (`CHECK_SCOPE=full`) still happen before `/redteam`, `/spec-audit` and `/release` (cached when the verify
-  already passed on the same code), after `FULL_EVERY` commits without a full pass, and in CI.
+- **Full runs at milestones, not after every step.** Full runs (`CHECK_SCOPE=full`) happen before `/redteam`,
+  `/spec-audit` and `/release`, in CI on every pull request, and when the human asks. `FULL_VERIFY` in
+  `harness.env` (default `milestone`) says whether the background full verify (`scripts/verify-full.sh`: the whole
+  suite on a frozen snapshot of the code, in its own worktree, `app_verify` databases and `VERIFY_*_PORT`s) also
+  starts after each wave (`wave`) or after every slice and checkpoint (`slice`). Workflows call
+  `verify-full.sh start slice|wave`; the script skips the call when the setting does not cover it. Every step still
+  starts with `./scripts/verify-full.sh wait` (instant when none is running). If a verify fails, the failure is
+  fixed first and `make check` stays full until it passes. `FULL_EVERY` (default 0, off) forces a full run after
+  that many commits without one. Trade-off: a break that a step's affected tests cannot reach is found at the next
+  milestone or in CI, not one step later.
 - **`@covers` headers.** Every test file and e2e spec starts with `// @covers <module or Screen>[, ...]` naming what
   it exercises beyond its own module (API test) or screen (e2e: also every API module the screen calls). When
   unsure, list more: a missing name can hide a break until the next full run; an extra name only costs a rerun.
@@ -67,10 +84,22 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
   data (unique names/emails per test) and never depends on another spec's rows; read-only apps can raise it at once.
 
 ## Visual regression baselines (only when SPEC.md asks for them)
+- **One pinned environment.** A baseline only matches the browser build and fonts it was made with, so baselines are
+  made and checked only in the pinned Playwright image (`docker-compose.e2e.yml`, the image CI uses):
+  `make visual` checks them, `make visual UPDATE=1` rewrites them. Never generate them on the host or in a cloud
+  sandbox: they will fail in CI with a few % of pixels different on unchanged code. The image tag equals
+  `@playwright/test` in `web/package-lock.json` (`docker/e2e-run.sh` refuses a mismatch); after a Playwright
+  upgrade, bump the tag and regenerate in the same change.
+- **Not in `make check`.** Pixel specs live in `web/e2e/visual/`, in a Playwright project `visual` that exists only
+  when `PW_PINNED_IMAGE=1` or `VISUAL=1`. They run at milestones (`/release`, after a deliberate visual change, when
+  the human asks) and in their own CI job, never in a step's gate.
+- **Only baselines are committed** (`web/e2e/__screenshots__/`), because a test asserts against them. Diff images,
+  review screenshots and reports of a visual run stay out of git; a milestone run adds a few lines to
+  `docs/VISUAL-REPORT.md` (date, screens × viewports × themes, pass / which differed, baselines updated and why).
 - **Golden first.** Baselines record the look, so they are made only after the look is settled: build the reference
   screen first (the one SPEC.md's prototype or mock shows), match it against the prototype at every spec viewport
   and theme, and finish the shared layout pieces (shell, spacing, cards, player bars...). Only then generate
-  baselines, in one dedicated step for all screens (`npx --prefix web playwright test --update-snapshots`), and
+  baselines, in one dedicated step for all screens (`make visual UPDATE=1`), and
   commit them together. Until then each screen's e2e spec asserts structure, axe and `expectNoOverflow`, not pixels.
 - After baselines exist, a diff is a failure to investigate. Update a baseline only for an intended visual change,
   and say which ones and why in the reply.

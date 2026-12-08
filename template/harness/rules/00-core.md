@@ -13,6 +13,9 @@ alwaysApply: true
 - SPEC.md is the source of truth for behaviour. docs/API.md is the contract derived from it.
   If code and docs/API.md disagree, fix the code unless the spec says otherwise.
 - Work in small slices. After each slice: run `make check`, fix failures, then stop for the human to review.
+  Size every check to the change (`harness/rules/testing.md`, "Size the check to the change"): a small fix runs the
+  checks its files reach, not the full suite, every e2e spec or screenshots of every screen. Full runs and pixel
+  baselines are for milestones and CI.
 - **Start the final reply of every step with a review flag**, before anything else, so the human knows how hard to look:
   - `🔴 REVIEW CAREFULLY — check line by line:` then a list naming the exact files and sections, fields, status
     codes, limits, units, TTLs or migration lines to compare, and the SPEC.md lines to compare them against.
@@ -27,8 +30,8 @@ alwaysApply: true
   ✅ Ready to commit
   Changed: <one line per file or area>
   Checks: make check green (<test count> tests, <affected|full> scope)
-  Full suite: <running in the background on this exact code: wait for ✅ from ./scripts/verify-full.sh wait before
-              committing | passed>
+  Full suite: <not run: next milestone or CI | running in the background: wait for ✅ from
+              ./scripts/verify-full.sh wait before committing | passed>
   Not delivered: <audit ids and status touched by this step that are not `delivered`, or "none">
   Suggested message: <type(scope): summary>
 
@@ -49,7 +52,8 @@ alwaysApply: true
        → expect HTTP <status>, body has <key fields and values>
     4. <an error case, e.g. same call without the token>  → expect HTTP 401, "code":"<ERROR_CODE>"
   UI:  open <http://localhost:8080/route>, <clicks to try> → expect <what appears>
-       Screenshot: .harness/screenshots/<screen>.png   (only if docs/SCREENS.md exists)
+       Visual check: <screens checked, state, viewport/theme, result>; screenshot .harness/screenshots/<screen>.png
+       (local, not committed; only for screens this step changed, and only if docs/SCREENS.md exists)
   (or "None — covered by automated tests" if nothing changed that a person can see or call)
 
   Run /clear before the next step? <Yes|No> — <one-line reason>

@@ -16,7 +16,10 @@ Write for a reviewer who has 5 minutes and has never seen the code.
 - `docs/ARCHITECTURE.md`: Mermaid diagram (client → Fastify → service → repo → Postgres), request lifecycle
   (validation → auth → handler → error handler), data model (Mermaid erDiagram), how concurrency/security are handled.
 - `docs/SCREENS.md` (UI projects only): screens, routes, API calls, states. Kept in sync with `web/`.
-  README Quick start then also gives the UI URL and shows screenshots from `docs/screenshots/`.
+  README Quick start then also gives the UI URL. Screenshots are not committed (`harness/rules/ui.md`); add README
+  images only when the human asks for them, then at most one per main screen, taken once at release.
+- `docs/VISUAL-REPORT.md` (only when pixel baselines exist): a few lines per milestone visual run (date, screens ×
+  viewports × themes, result, baselines updated and why). Text only.
 - `docs/SPEC-AUDIT.md`: one row per spec requirement with its status on real data and the evidence
   (`.claude/commands/spec-audit.md`). README "Known limitations" lists every row that is not `delivered`.
 - `docs/REDTEAM.md`: the latest `/redteam` report (probe, expected with SPEC line, before, after, accepted risks, load numbers).

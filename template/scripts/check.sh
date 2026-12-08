@@ -7,9 +7,10 @@
 #
 # Scope. `affected` (a slice's or screen's gate): static checks run in full, tests only where the change can reach
 # them (scripts/affected-tests.sh: the slice's own tests, tests of modules that import it, specs that cover it;
-# anything shared → everything). `full`: every test. Full runs happen at the end of each wave, every FULL_EVERY
-# commits (harness.env), whenever the selector sees a shared change, before /redteam, /spec-audit and /release,
-# and in CI. An affected pass never counts as a full pass.
+# anything shared → everything). `full`: every test. Full runs happen at milestones (before /redteam,
+# /spec-audit and /release), whenever the selector sees a shared change, in CI, when the human asks, and every
+# FULL_EVERY commits if that is set (harness.env; default off). An affected pass never counts as a full pass.
+# Pixel-baseline (visual) specs never run here: `make visual` runs them in the pinned Playwright image.
 #
 # Pass cache: when the last full pass had the same fingerprint (scripts/fingerprint.sh: working tree incl. untracked
 # files, installed deps, Node version, SKIP_E2E, .env hash), nothing that could change the result has changed, so the
@@ -101,6 +102,14 @@ secrets() {
   fi
   return 0
 }
+# Review screenshots are for looking at, never for git: only pixel baselines that a visual spec asserts against
+# (web/e2e/__screenshots__/) may be committed. Checks files git would pick up (tracked or untracked, not ignored).
+screenshots() {
+  local bad; bad="$(git ls-files --cached --others --exclude-standard 2>/dev/null \
+    | grep -iE '\.(png|jpe?g|webp)$' | grep -E '(^|/)(\.harness|docs/screenshots|test-results|playwright-report)/' \
+    | grep -v '__screenshots__/' | head -20)"
+  [ -z "$bad" ] || { echo "❌ review screenshots would be committed:"; echo "$bad"; echo "Keep them in .harness/screenshots/ (gitignored) and put a short report in the reply or docs/VISUAL-REPORT.md instead (harness/rules/ui.md)."; return 1; }
+}
 format_check() {
   if has_script . format:check; then npm run -s format:check
   else echo "no format:check script in package.json (add \"format:check\": \"prettier --check .\")"; return 1; fi
@@ -109,12 +118,13 @@ format_check() {
 rm -f .harness/check/*.rc
 t0=$(date +%s)
 echo "▶ static checks"
-static=(lint typecheck format focused secrets)
+static=(lint typecheck format focused secrets screenshots)
 phase lint      npm run -s lint
 phase typecheck npm run -s typecheck
 phase format    format_check
 phase focused   focused
 phase secrets   secrets
+phase screenshots screenshots
 if ls docs/stories/ST-*.md >/dev/null 2>&1; then phase stories ./scripts/story-check.sh; static+=(stories); fi
 if [ $has_web = 1 ]; then
   phase web-lint      npm --prefix web run -s lint

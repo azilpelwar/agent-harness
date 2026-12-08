@@ -1,0 +1,50 @@
+# Copied by /scaffold for UI projects (to the repo root). Web e2e in ONE pinned environment, the same in CI and on
+# a laptop: pixel baselines only match the browser build and fonts they were made with, so they are made and checked
+# here only (`make visual`, `make visual UPDATE=1`), never on the host or in a cloud sandbox.
+# Also used by `make e2e-docker` and by the CI e2e shards.
+#   - The Playwright image tag must equal @playwright/test in web/package-lock.json (docker/e2e-run.sh checks it).
+#     /scaffold writes it; after a Playwright upgrade, bump it here and run `make visual UPDATE=1`.
+#   - Postgres: same major as docker-compose.yml. Remove the `db` service and `depends_on` when CAP_DB=none.
+name: app-e2e
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app_e2e
+    # Throwaway data: the e2e API migrates (and seeds) app_e2e on start.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app_e2e']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.0.0-noble
+    working_dir: /work
+    # Chromium needs more shared memory than Docker's 64 MB default.
+    ipc: host
+    init: true
+    environment:
+      CI: ${CI:-}
+      PW_PINNED_IMAGE: '1'
+      SCREENSHOTS: ${SCREENSHOTS:-0}
+      E2E_DATABASE_URL: postgres://app:app@db:5432/app_e2e
+    volumes:
+      - .:/work
+      # Linux node_modules live in volumes, so the host's own (e.g. macOS) node_modules are never overwritten.
+      - e2e-root-modules:/work/node_modules
+      - e2e-web-modules:/work/web/node_modules
+      - ${NPM_CACHE_DIR:-e2e-npm-cache}:/root/.npm
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ['/work/docker/e2e-run.sh']
+
+volumes:
+  e2e-root-modules:
+  e2e-web-modules:
+  e2e-npm-cache:

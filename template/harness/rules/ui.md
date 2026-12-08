@@ -52,8 +52,8 @@ API-only projects ignore this file. How screens look (tokens, layout, components
   success states with the API client mocked at the `client.ts` boundary. Query by role and label, not by class.
 - End-to-end tests (Playwright, `web/e2e/<screen>.spec.ts`) against the real API and database: the main user flow
   of each screen, one failure path, and an axe scan (`@axe-core/playwright`) with no serious or critical violations.
-- Each e2e spec saves a screenshot of the screen's main state to `.harness/screenshots/<screen>.png`
-  (gitignored) so the human can see it without opening the app.
+- Each e2e spec may call `snap(page, '<screen>')` (`web/e2e/helpers/layout.ts`) on the screen's main state. It
+  writes `.harness/screenshots/<screen>.png` only when `SCREENSHOTS=1`, so a normal run takes no screenshots.
 - Each e2e spec calls `expectNoOverflow(page)` (`web/e2e/helpers/layout.ts`, made by `/scaffold`) at every viewport in
   `VIEWPORTS`, in every state it visits, from the first version of the spec: layout overflow is caught when the
   screen is built, not in a later polish pass.
@@ -61,3 +61,14 @@ API-only projects ignore this file. How screens look (tokens, layout, components
 - E2E servers are started fresh by Playwright on `E2E_API_PORT` / `E2E_WEB_PORT`, never reused
   (`scripts/e2e-ports.sh` runs first). Do not leave `npm run dev` running on those ports.
 - Use `getByRole` / `getByLabel` locators; no fixed `waitForTimeout`.
+
+## Screenshots (for looking at, never for git)
+- Screenshots exist so the human (or you, for the design checklist) can see a screen. Take them only of the screens
+  a change touched: `SCREENSHOTS=1 npx --prefix web playwright test e2e/<screen>.spec.ts`. One theme and one
+  viewport is enough unless the change is about another one. Never a run that shoots every screen, theme and
+  viewport, unless the human asks or it is a milestone (`/release`).
+- They stay in `.harness/screenshots/` (gitignored). Never copy them into `docs/` or commit them; `make check` fails
+  if one would be committed. The only committed images are pixel baselines a test asserts against
+  (`harness/rules/testing.md`).
+- What gets stored is a short report: in the reply, 2–4 lines (screens checked, states, viewport/theme, result, the
+  local screenshot path); at milestones, a few lines in `docs/VISUAL-REPORT.md`.

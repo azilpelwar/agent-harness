@@ -15,7 +15,8 @@ with the same name, so a project `/ship` silently never runs.)
    spec requirement is `delivered` on real data, or is a gap the human accepted (`accepted:` in its row). Any other
    gap is a FAIL: do not soften it, list each one (`./scripts/spec-audit.sh --gaps`) and ask the human to deliver
    or accept it. Continue the remaining steps so the human gets the full picture in one reply.
-1. `FORCE=1 CHECK_SCOPE=full make check` — green (every test, never the pass cache).
+1. `FORCE=1 CHECK_SCOPE=full make check` — green (every test, never the pass cache). UI projects: `make e2e-docker`
+   green too, and `make visual` if pixel baselines exist; add the run's few lines to `docs/VISUAL-REPORT.md`.
 2. `make fresh-clone` — clones the repo into a temp dir, runs only `docker compose up`, and requires the exact health
    response from `harness.env` within `BOOT_TIMEOUT` (build included). This proves "starts with only docker compose
    up". If it fails, fix and repeat.

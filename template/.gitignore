@@ -9,6 +9,8 @@ coverage/
 .claude/settings.local.json
 playwright-report/
 test-results/
+# Review screenshots are local only (harness/rules/ui.md). Pixel baselines in web/e2e/__screenshots__/ are committed.
+docs/screenshots/
 
 # Load-bench scratch (fixture may hold short-lived tokens); load/results/ is kept
 load/.bench/

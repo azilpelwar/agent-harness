@@ -68,7 +68,8 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
      slices are done; test-only hardening (`/edge-cases` + `/security-audit`). UI projects: put SPEC.md's reference
      screen (the one a prototype or mock shows) in the first screen wave, before screens that copy its layout. If
      SPEC.md asks for visual-regression baselines, plan one `baselines` step after the last screen wave (golden
-     first: `harness/rules/testing.md`). Format:
+     first, made with `make visual UPDATE=1` in the pinned image: `harness/rules/testing.md`); pixel checks then run
+     at milestones and in CI, not in each step's gate. Format:
 
      ```
      ## Parallel plan (MAX_PARALLEL=5)

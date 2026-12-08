@@ -244,6 +244,7 @@ skeletons. `prefers-reduced-motion` is respected by `tokens.css`.
 - [ ] Radius 10 controls, 12 cards, 16 dialogs; 1px hairlines; no shadows; no card inside a card.
 - [ ] Loading / empty / error / success use the kit patterns above, in place, with no layout jump.
 - [ ] Icons from `Icon` only, feature icons in an `IconWell`, one tone family.
-- [ ] Looks right in light and dark (e2e screenshot in the default theme; spot-check the other) and at 375px wide;
+- [ ] Looks right in light and dark (a local `SCREENSHOTS=1` shot of this screen in the default theme; spot-check the
+      other) and at 375px wide;
       the theme follows the system setting and the toggle switches it.
 - [ ] No purple/teal/gradients/glow/emoji, no decorative motion.

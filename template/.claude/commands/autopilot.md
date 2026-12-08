@@ -98,7 +98,7 @@ For each next `todo` step (or group) in STATE.md:
    (`reviewer` on the item list and schedule, `product-owner` for interpretations) and continue. Add its retrofit and
    new slices to STATE.md (new ids continue the `S<nn>` numbering; row order is build order), then run
    `./scripts/auto-checkpoint.sh inbox-done <file>`.
-10. `./scripts/verify-full.sh wait`. If the previous checkpoint's full verify failed, fixing it is this step's first
+10. `./scripts/verify-full.sh wait` (instant unless `FULL_VERIFY` started one). If the previous checkpoint's full verify failed, fixing it is this step's first
     task: the failure belongs to that step, so fix it, record it in RUN.md against that step, and gate it (a full
     run while a verify is failed). Mark the step `doing`. Re-read only what the step needs from files (STATE.md, PLAN.md, the logs), not from
     memory of earlier steps.
@@ -118,9 +118,9 @@ For each next `todo` step (or group) in STATE.md:
     Fix every high and medium finding and add a test for each fix. Never lower a flag.
 13. **Checkpoint.** `./scripts/auto-checkpoint.sh commit "<the step's suggested message> [auto]"`. Its `make check`
     returns at once when the step's gating run passed and nothing changed since (pass cache); do not run
-    `make check` yourself just before it. It also waits for the previous checkpoint's background full verify and
-    starts one for this checkpoint (`scripts/verify-full.sh`), so every checkpoint gets the whole suite on exactly
-    its code before the next one lands. If it fails, fix the failure (this counts as a fix attempt). After 3
+    `make check` yourself just before it. It also waits for a running background full verify, and starts one for this
+    checkpoint only when `FULL_VERIFY=slice`; by default the full suite runs at milestones (`/redteam`,
+    `/spec-audit`, `/release`), where the step's own workflow runs `CHECK_SCOPE=full make check`. If it fails, fix the failure (this counts as a fix attempt). After 3
     failed attempts on one step, follow "Stop and raise it".
 14. Mark the step `done` in STATE.md, add its line to RUN.md (flag, result, test count, minutes the step took and
     the slowest `make check` phases from `.harness/timings.log`, commit hash, and the step's

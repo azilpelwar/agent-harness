@@ -14,7 +14,8 @@ own the plan, the shared files, every DB/test run, the join and the review.
    the first one in PLAN.md order and say which ones are next: each slice gets its own run, commit and `/clear`.
    If they are in the same wave of the Parallel plan, say "run `/wave <n>`" instead: it builds them in parallel.
    Several slices in one context run out of room, get compacted and lose detail.
-1. `./scripts/verify-full.sh wait`: the previous step's background full verify must be green. If it failed, fix
+1. `./scripts/verify-full.sh wait`: if a background full verify is running or failed, it must be green first (none
+   runs after a slice unless `FULL_VERIFY` asks for it, so this is usually instant). If it failed, fix
    that first (it belongs to the previous step), gate the fix with `make check` (it runs the full suite while a
    verify is failed), and only then start this slice.
    Read the slice's story card `docs/stories/ST-nn-<slice>.md` (format: `docs/stories/README.md`) and set its
@@ -68,13 +69,13 @@ own the plan, the shared files, every DB/test run, the join and the review.
    limits? Fix every check failure and every high and medium finding, adding a test for each finding; while fixing,
    rerun only the affected tests (`harness/rules/testing.md`, "Inner loop vs gate"). When all fixes are in, run
    `make check` once more: that run is the gate. It tests the slice's own tests plus every test its changes can
-   reach (`CHECK_SCOPE=affected`, `scripts/affected-tests.sh`), and everything when a shared file changed or
-   `FULL_EVERY` commits passed without a full run. A green `make check` on unchanged code is never repeated (the
+   reach (`CHECK_SCOPE=affected`, `scripts/affected-tests.sh`), and everything when a shared file changed (or
+   `FULL_EVERY` commits passed without a full run, if that is set). A green `make check` on unchanged code is never repeated (the
    pass cache returns at once). Every new test file starts with `// @covers <module>[, <module>...]` naming each
    module it exercises beyond its own, so the selector finds it.
-   Then start the background full verify: `./scripts/verify-full.sh start`. It runs every test on a frozen
-   snapshot of exactly this code, in its own worktree, databases and ports, while you write the reply (and, in auto
-   mode, while the next step starts). Nothing is committed on top of this slice until it passes.
+   Then `./scripts/verify-full.sh start slice`: it starts a background full verify only when `FULL_VERIFY=slice`
+   (harness.env). By default the full suite runs at the next milestone (`/redteam`, `/spec-audit`, `/release`) and
+   in CI, not after every slice.
 7. Update docs/API.md if anything differs from the plan. Set the card's `Status: done` (`make check` then verifies
    every criterion's test exists by name) and mark the slice done in docs/PLAN.md. Tick each CR checklist
    item for this slice whose test now passes; list any left unticked and why in the reply.

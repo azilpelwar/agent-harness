@@ -10,7 +10,7 @@
 #
 # Base: the commit of the last FULL pass (.harness/full-pass-commit). Changed files = everything that differs from it
 # (committed since, staged, unstaged, untracked), so the selection is cumulative: nothing slips through between
-# full runs. More than FULL_EVERY commits since that base also means FULL.
+# full runs. With FULL_EVERY > 0 (harness.env; default 0 = off), that many commits since that base also means FULL.
 #
 # Selection (conservative: when unsure, run more):
 #   - Shared code (migrations, src/ outside src/modules/<m>/, test helpers, package manifests and lockfiles, tool
@@ -31,7 +31,7 @@ if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null || ! git mer
   echo "FULL no full pass recorded on this branch yet"; exit 0
 fi
 since="$(git rev-list --count "$base..HEAD" 2>/dev/null || echo 999)"
-if [ "$since" -ge "${FULL_EVERY:-3}" ]; then echo "FULL $since commits since the last full pass (FULL_EVERY=${FULL_EVERY:-3})"; exit 0; fi
+if [ "${FULL_EVERY:-0}" -gt 0 ] && [ "$since" -ge "${FULL_EVERY}" ]; then echo "FULL $since commits since the last full pass (FULL_EVERY=${FULL_EVERY})"; exit 0; fi
 
 changed="$( { git diff --name-only "$base" 2>/dev/null; git ls-files --others --exclude-standard 2>/dev/null; } | sort -u)"
 [ -n "$changed" ] || { echo "API"; echo "WEB"; echo "E2E"; echo "NOTE nothing changed since the last full pass"; exit 0; }
