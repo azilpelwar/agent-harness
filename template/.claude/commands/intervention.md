@@ -13,7 +13,7 @@ The human had to step in manually. Record it so the harness can be improved late
 file, "add …", "must …", new endpoints or rules), do nothing else: say it looks like a change request and that
 `/change-request` is the command for it. Do not read code or start building.
 
-Append to `docs/harness/INTERVENTIONS.md`:
+Append to the end of `docs/harness/INTERVENTIONS.md` (under `## Entries`):
 
 ```
 ## <date time> — <short title>
@@ -23,5 +23,6 @@ Append to `docs/harness/INTERVENTIONS.md`:
 - Proposed harness fix: <exact rule/command/file and the line to add>
 ```
 
-Fill it from the recent conversation, ask the human only for what you can't infer, keep it under 8 lines.
+Fill it from the recent conversation and the human's words, ask the human only for what you can't infer, keep it
+under 8 lines. Log only a step-in the human made or confirmed; never invent or backfill one.
 Do NOT change the harness files now — just log. Do not commit. Review flag: 🟢 GLANCE AND APPROVE. End with the "Ready to commit" block, suggested message `chore: log intervention`.

@@ -142,7 +142,8 @@ and raise. Never stop for something `product-owner` can answer.
     (every gap from the spec audit: id, status, spec line, what would close it; or "none: every spec item verified on
     real data"), then the branch name and commit count, the "Review these first" list from REPORT.md, fallbacks still in place with the env var that
     switches each to the real service, open blockers, final check results, total cost if known, and how to merge:
-    review `git log main..HEAD` and the diff, then merge the branch yourself.
+    review `git log main..HEAD` and the diff, then merge the branch yourself. End with the `/release` step 5 question
+    (did you step in manually?) and record the answer as that step says; the run is not finished until it is answered.
     End with `AUTO-RESULT: done — <one line>` only when the spec audit has no gaps. Otherwise end with
     `AUTO-RESULT: partial — <n> of <total> spec items not delivered: <ids>` (or `blocked — <ask>` / `failed — <reason>`).
 
