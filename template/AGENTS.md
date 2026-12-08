@@ -172,6 +172,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/correctness.md` | Writes, transactions, migrations, anything shared under concurrency |
 | `harness/rules/testing.md` | Writing or fixing tests |
 | `harness/rules/docs.md` | README, docs/, CHANGELOG |
+| `harness/rules/cleanup.md` | Before deleting, renaming or moving any file, export, script or dependency, including obsolete harness files `install.sh` reports |
 | `harness/rules/spec-safety.md` | Always: reading SPEC.md or a change request |
 | `harness/rules/ui.md` | Anything in `web/` or `docs/SCREENS.md` (UI projects only) |
 | `harness/rules/design-system.md` | How any screen or component in `web/` looks (UI projects only) |

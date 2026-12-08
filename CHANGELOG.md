@@ -1,5 +1,26 @@
 # Changelog (harness)
 
+## [0.17.0] — 2026-12-08
+Upgrading a project was unsafe: re-running `install.sh` only filled in missing files and silently skipped every
+copy that failed (`cp -n ... 2>/dev/null || true`), and `--force` overwrote everything, including the project
+profile. There was no way to see what an upgrade would change.
+### Added
+- `harness/manifest.tsv` in the project: harness version plus a checksum of every managed file as installed.
+- `install.sh --dry-run`: reports each managed file as new, unchanged, updated, modified, project-owned or obsolete
+  against the manifest and writes nothing.
+- Project-owned files (`AGENTS.md`, `harness.env`, `Makefile`, `scripts/check.sh`, `.claude/settings.json`,
+  `/scaffold`, `.gitignore`, `docs/harness/INTERVENTIONS.md`, and anything in the project's `.harness-keep`) are kept
+  once edited, even with `--force`. Kept files that changed upstream get the new copy in
+  `.harness/upgrade/<version>/` for a manual merge.
+- `harness/rules/cleanup.md`: checklist before deleting, renaming or moving anything (imports, dynamic entry points,
+  CI, build inputs, test oracles), listed in AGENTS.md.
+- `tests/install-test.sh` (fresh install, dry run, upgrade with a modified AGENTS.md, overrides, `--force`, obsolete
+  files, pre-manifest installs, copy failures) and a CI workflow running it on Linux and on macOS's bash 3.2.
+### Changed
+- Re-running `install.sh` upgrades: files untouched since the last install are updated, edited ones are kept.
+- `--force` replaces only locally edited harness files, never project-owned ones.
+- Copy failures are listed with the OS error and the installer exits 2. Obsolete files are reported, never deleted.
+
 ## [0.16.0] — 2026-12-08
 Preparing the repo to go public. `docs/harness/INTERVENTIONS.md` stayed empty in every project built so far, even
 when the human had stepped in, because `/release` only asked when it could see a step-in itself.
