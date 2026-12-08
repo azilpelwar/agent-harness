@@ -33,7 +33,31 @@ git clone https://github.com/<you>/agent-harness
 cd ../my-new-app && cp /path/to/spec.md SPEC.md && claude
 ```
 
-The installer never overwrites existing files unless you pass `--force`.
+### Upgrading a project
+
+```bash
+git -C agent-harness pull
+./agent-harness/install.sh ../my-app --dry-run    # report only, writes nothing
+./agent-harness/install.sh ../my-app              # apply, then review with git diff
+```
+
+The installer records every file it manages in `harness/manifest.tsv` (commit it) with the harness version and a
+checksum of what it installed. That is how an upgrade tells your edits from upstream changes:
+
+| Status | Meaning | What the installer does |
+|---|---|---|
+| `new` | not in the project yet | copies it |
+| `unchanged` | already identical to this version | nothing |
+| `updated` | untouched since the last install, changed upstream | replaces it |
+| `modified` | you edited it | keeps yours; `--force` replaces it |
+| `project-owned` | profile file you edited (`AGENTS.md`, `harness.env`, `Makefile`, `scripts/check.sh`, `.claude/settings.json`, `/scaffold`, `.gitignore`, `docs/harness/INTERVENTIONS.md`, plus any path or glob listed in `.harness-keep`) | always keeps yours, even with `--force` |
+| `obsolete` | installed by the previous version, dropped by this one | reports it; never deletes it |
+
+When a kept file also changed upstream, the new copy goes to `.harness/upgrade/<version>/<path>` (gitignored) for
+you to merge, e.g. `diff -u AGENTS.md .harness/upgrade/<version>/AGENTS.md`. Delete obsolete files by hand after
+the checklist in `harness/rules/cleanup.md`. A project installed before manifests existed has no record of what was
+pristine, so every file that differs is reported as `modified` and kept. Any file that cannot be written is listed
+with the OS error and the installer exits 2; it never hides a failed copy. Installer tests: `./tests/install-test.sh`.
 
 ## Writing the spec, and how it shapes the build
 
