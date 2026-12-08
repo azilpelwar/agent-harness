@@ -15,7 +15,8 @@ parallel, own every shared file and every DB/test run, and gate each result exac
 account's token limits: more than that runs the limit out mid-wave and every task stalls together. If a wave has more
 items than the cap, run it in batches of `MAX_PARALLEL`.
 
-0. **Previous work green.** `./scripts/verify-full.sh wait`; a failed verify is fixed first (`/slice` step 1).
+0. **Previous work green.** `./scripts/verify-full.sh wait` (instant when none ran); a failed verify is fixed first
+   (`/slice` step 1).
    **Pick and check the wave.** Read `MAX_PARALLEL` from `harness.env`. Read the wave's items in docs/PLAN.md and
    each item's story card (`docs/stories/`): each subagent's prompt is built from its card (criteria, interfaces,
    files, out of scope), and each card goes `doing`, then `done` in step 6. Check
@@ -50,9 +51,9 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
      test, and logged in `.harness/shared-findings.md` (`file · problem · fixed in <wave/step> · test`). Shared
      fixes go in before the next wave or group starts, never left for later items to rediscover.
    - Fix every check failure and every other high and medium finding, with a test for each finding, rerunning only
-     the affected tests while you fix. When all fixes are in, run `make check` once (several items changed, so the
-     selector usually picks everything), then `./scripts/verify-full.sh start` so the whole suite also runs on
-     exactly this wave's code before anything is committed on top.
+     the affected tests while you fix. When all fixes are in, run `make check` once (the union of the items' affected
+     tests; everything if a shared file changed), then `./scripts/verify-full.sh start wave` (it runs only when
+     `FULL_VERIFY` is `wave` or `slice`; by default the full suite waits for the next milestone and CI).
 6. Update docs/API.md, docs/PLAN.md (mark each item and the wave done), CR checklist ticks, and each item's
    docs/SPEC-AUDIT.md rows (honest statuses, as in `/slice` step 7).
 7. Do not commit. Start the reply with the review flag at the highest level any item needs (🔴 if any touches auth,
@@ -60,6 +61,11 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    per item (files, what you checked, what you fixed or re-ran), test count, then the "Ready to commit" block. Its
    suggested message lists one line per item (`feat(<module>): ...`), so the human can commit per item or once.
    Advise `/clear` after committing: a wave fills more context than one slice.
+
+**One brief, one build.** Before Wave 1, write (or refresh) `.harness/brief.md` once: repo state, the rules every
+item shares, what not to touch, the test policy above, and which builds already exist (Docker images, `dist/`,
+installed browsers) so nobody rebuilds or reinstalls them. Each subagent's prompt points to it and adds only its own
+item (card, files, interfaces), instead of repeating the shared context in every prompt.
 
 **Subagent rules (put them in every prompt):** never run `make`, migrations, `docker`, the full suite, e2e, API
 tests (their global setup migrates the shared test database) or anything else that touches the database or a

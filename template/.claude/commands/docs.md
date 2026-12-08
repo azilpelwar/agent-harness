@@ -14,7 +14,7 @@ Bring documentation to release quality, following `harness/rules/docs.md`.
    Concurrency section, Security section, Performance section.
 4. docs/DECISIONS.md complete; CHANGELOG.md has initial release + every CR.
    If `web/` exists: docs/SCREENS.md matches the built routes, README Quick start includes the UI URL
-   (http://localhost:8080), and README shows one screenshot per main screen, copied from `.harness/screenshots/`
-   into `docs/screenshots/`.
+   (http://localhost:8080). No screenshots in git: only if the human asks for README images, add at most one per
+   main screen (taken once, now) and say so in the reply.
 5. Check every Mermaid block parses (balanced syntax, no special chars in labels without quotes).
 6. Do not commit. Review flag: 🟢 GLANCE AND APPROVE (unless docs/API.md changed: then 🟡, name the endpoints). Reply with a list of what changed, then the "Ready to commit" block, suggested message `docs: ...`.

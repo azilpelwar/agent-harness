@@ -121,13 +121,16 @@ Routes never contain SQL. Repos never know about HTTP.
 | Spec vs delivered (coverage, gaps) / release gate | `make spec-audit` / `make spec-audit RELEASE=1` |
 | Project-specific targets | `Makefile.local` (included by the Makefile; not a harness file) |
 | UI only: dev server / e2e | `npm --prefix web run dev` (http://localhost:5173) / `make e2e` |
+| UI only: e2e as CI runs it / pixel baselines (milestones) | `make e2e-docker` / `make visual` (`UPDATE=1` rewrites), both in the pinned Playwright image |
 
 ## Definition of done (every slice, every change)
 
 - [ ] `make check` passes (lint + typecheck + Prettier format check + tests; plus web lint, typecheck, component and e2e
-      tests if `web/` exists). It reuses the last full pass only when nothing changed since (`scripts/fingerprint.sh`).
-- [ ] UI only: changed screens handle loading / empty / error / success, pass axe, have a screenshot, and pass the
-      checklist in `harness/rules/design-system.md`.
+      tests if `web/` exists), scoped to what changed (affected tests; the full suite runs at milestones and in CI).
+      It reuses the last pass when nothing changed since (`scripts/fingerprint.sh`).
+- [ ] UI only: changed screens handle loading / empty / error / success, pass axe, and pass the checklist in
+      `harness/rules/design-system.md` (checked on a local screenshot of the changed screen only; screenshots are
+      never committed, the reply carries a short visual report).
 - [ ] New/changed endpoints have tests: happy path, validation error, auth error, not-found, ownership violation.
 - [ ] `docs/API.md` matches the code. `CHANGELOG.md` updated if behaviour changed.
 - [ ] No secrets, no TODOs that hide missing behaviour. No `.only` / `.skip`; `test/human/` untouched.

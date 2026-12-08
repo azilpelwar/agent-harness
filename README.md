@@ -142,7 +142,7 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/slice <name>` | One slice, tests first: migration and tests, then module code, in parallel subagents with disjoint files; the main agent runs every test and DB step and gates each subagent's diff (spec lines, test snapshot, locking, shared helpers) before the `reviewer` subagent; ends in "Ready to commit" |
 | `/wave <n>` | Every slice or screen in one wave of the plan's Parallel plan at once: one subagent per item, at most `MAX_PARALLEL` (default 5), shared files and migration numbers handled by the main agent first, then the same per-item gate and review as `/slice` |
 | `/change-request <text>` | Splits the CR into `CR-n.k` items, maps each to built and unbuilt slices, schedules them in `docs/PLAN.md` (retrofit now vs merged into future slices, each with a named test), stops for review, then retrofits with an additive migration. `/release` fails while any item is open |
-| `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, screenshot, ready to commit |
+| `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, a local screenshot of that screen for the design checklist (never committed), ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
 | `/security-audit` | Attacker-style tests written by a fresh-context subagent (not the builder): ID tampering, mass assignment, injection, auth, feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) and functional abuse (`harness/rules/abuse.md`) |
 | `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
@@ -211,9 +211,10 @@ a web app). It records the decision in `docs/DECISIONS.md`, and only if the answ
 | `/scaffold` | API + Postgres | + `web/` (React, Vite, Tailwind, design-system tokens and component kit), nginx container on :8080 proxying `/api` |
 | Build | `/slice` | `/slice` for the API, then `/ui-slice <screen>` |
 | `make check` / Stop hook | lint, typecheck, Prettier check, tests | + web lint, typecheck, component tests, Playwright e2e + axe + overflow check (`SKIP_E2E=1` to skip) |
-| Review / security / docs | API checks | + UI states, XSS, accessibility, screenshots in README |
+| Review / security / docs | API checks | + UI states, XSS, accessibility; no screenshots in git (a short visual report instead) |
 | Fresh-clone proof | `/health` | + UI on :8080 and its `/api` proxy |
-| "What to test yourself" | curl calls | + URL, clicks, expected result and a screenshot path |
+| "What to test yourself" | curl calls | + URL, clicks, expected result and a 2–4 line visual check of the changed screens |
+| Pixel baselines (only when the spec asks) | — | made and checked only in the pinned Playwright image (`make visual`, the image CI uses); at milestones and in CI, not in each step's gate |
 
 Rules for UI work are in `harness/rules/ui.md`; the frontend stack is the "Frontend profile" in AGENTS.md.
 
@@ -257,9 +258,12 @@ Rule of thumb: whenever you find yourself checking something by hand, turn it in
 **Speed.** `make check` runs independent checks in parallel, logs each phase's duration to `.harness/timings.log`, and
 reuses its last full pass when nothing changed (fingerprint of the working tree, installed deps and env, from
 `scripts/fingerprint.sh`), so the Stop hook and auto-mode checkpoints never re-run a green suite on the same code.
-A slice's gate runs only the tests its change can reach (`scripts/affected-tests.sh`); full runs come at the end of
-each wave, every `FULL_EVERY` commits, and before red team, spec audit and release. `FORCE=1 CHECK_SCOPE=full make
-check` runs everything; `/release` and CI always do. Subagents use only the model families in `MODEL_TIERS`, at the
+Checks are sized to the change: a step's gate runs only the tests its change can reach (`scripts/affected-tests.sh`);
+the full suite, the full e2e run and pixel baselines run at milestones (before red team, spec audit and release), in
+CI on every pull request, and when you ask. `FULL_VERIFY` and `FULL_EVERY` in `harness.env` bring back a background
+full verify after each wave or slice, or a full run every N commits, if a project wants them. `FORCE=1
+CHECK_SCOPE=full make check` runs everything; `/release` and CI always do. Review screenshots are local and opt-in
+(`SCREENSHOTS=1`), never committed; replies carry a short report instead. Subagents use only the model families in `MODEL_TIERS`, at the
 coordinator's tier or one below (`harness/rules/models.md`).
 
 ## Scaling up autonomy

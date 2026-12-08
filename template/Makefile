@@ -1,7 +1,7 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
 # Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
 # Per-phase durations of every make check: .harness/timings.log
-.PHONY: eval up down logs db test lint typecheck check e2e redteam attack deps load fresh-clone spec-audit auto auto-status
+.PHONY: eval up down logs db test lint typecheck check e2e visual e2e-docker redteam attack deps load fresh-clone spec-audit auto auto-status
 
 # Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
 # containers. docker-compose.dev.yml only publishes Postgres on 127.0.0.1:DB_DEV_PORT for tests. A fresh clone
@@ -40,6 +40,19 @@ e2e: $(DB_DEP)       ## UI only: Playwright end-to-end + axe (starts fresh API a
 	@[ -f web/package.json ] || { echo "No web/ — this project has no UI."; exit 0; }
 	./scripts/e2e-ports.sh
 	npm --prefix web run e2e
+
+# Pinned Playwright image (docker-compose.e2e.yml, the one CI uses). Pixel baselines are made and checked only there.
+E2E_COMPOSE := docker compose -f docker-compose.e2e.yml
+
+visual:        ## UI only: pixel-baseline specs (web/e2e/visual) in the pinned image; UPDATE=1 rewrites baselines. Milestones only
+	@if [ ! -f docker-compose.e2e.yml ] || [ ! -d web/e2e/visual ]; then echo "No visual specs (only when SPEC.md asks for pixel baselines)."; \
+	else $(E2E_COMPOSE) run --rm e2e --project=visual $(if $(UPDATE),--update-snapshots); \
+	  status=$$?; $(E2E_COMPOSE) down >/dev/null 2>&1; exit $$status; fi
+
+e2e-docker:    ## UI only: functional e2e in the pinned image, as CI runs it (ARGS="--shard=1/3" or a spec path)
+	@if [ ! -f docker-compose.e2e.yml ]; then echo "No docker-compose.e2e.yml (UI projects only; /scaffold copies it)."; \
+	else $(E2E_COMPOSE) run --rm e2e --project=chromium $(ARGS); \
+	  status=$$?; $(E2E_COMPOSE) down >/dev/null 2>&1; exit $$status; fi
 
 attack:        ## isolated attacker (spec + running app only) writes new probes into redteam/; AREA=<area> (make up first)
 	./scripts/attack-sandbox.sh start $(or $(AREA),all) && ./scripts/attack-sandbox.sh wait && ./scripts/attack-sandbox.sh collect

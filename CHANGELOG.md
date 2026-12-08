@@ -1,5 +1,41 @@
 # Changelog (harness)
 
+## [0.15.0] — 2026-12-08
+Lessons from building a UI app with the harness: the full suite, every e2e spec and 188 pixel baselines ran on every
+step, review screenshots were generated and committed each time, and baselines made in a cloud sandbox failed in
+GitHub CI (different Chromium build). Checks are now sized to the change, full runs and pixel checks are for
+milestones and CI, and screenshots are for looking at, never for git.
+### Added
+- `harness/rules/testing.md` "Size the check to the change": small fix → static checks + tests of the changed files
+  + the one e2e spec of a changed screen; slice/screen → affected gate; milestone (`/redteam`, `/spec-audit`,
+  `/release`, CI, or when the human asks) → full suite + `make visual`. Replies report checks in 2–4 lines.
+- `harness/rules/ui.md` "Screenshots": opt-in (`SCREENSHOTS=1`, `snap(page, name)` in `web/e2e/helpers/layout.ts`),
+  only of screens the change touched, kept in `.harness/screenshots/`, never committed. A short report goes in the
+  reply; milestone visual runs add a few lines to `docs/VISUAL-REPORT.md`.
+- `make check` fails when a review screenshot (`.harness/`, `docs/screenshots/`, `test-results/`,
+  `playwright-report/`) would be committed. Pixel baselines in `web/e2e/__screenshots__/` are still allowed.
+- Pinned Playwright image: `harness/templates/e2e/docker-compose.e2e.yml` + `e2e-run.sh` (copied by `/scaffold`;
+  refuses an image tag that differs from `@playwright/test` in the lockfile). `make visual [UPDATE=1]` makes and
+  checks pixel baselines only there; `make e2e-docker [ARGS=...]` runs the functional e2e as CI does.
+- `harness.env`: `FULL_VERIFY` (`milestone` default, `wave`, `slice`) and `SCREENSHOTS` (default 0).
+- One shared brief: `/wave` and auto mode write `.harness/brief.md` once (state, shared rules, test policy, existing
+  builds); worker prompts point to it and add only their task. Workers never rebuild images or reinstall deps.
+### Changed
+- `scripts/verify-full.sh start [slice|wave|milestone]` runs only when `FULL_VERIFY` covers that point, so by
+  default there is no background full verify after each slice, screen, wave or auto-mode checkpoint (the 0.11
+  behaviour is `FULL_VERIFY=slice`). Trade-off: a break the affected tests cannot reach is found at the next
+  milestone or in CI.
+- `FULL_EVERY` defaults to 0 (off); `scripts/affected-tests.sh` treats 0 as off.
+- Pixel baselines are no longer part of `make check`: the `visual` Playwright project exists only in the pinned
+  image (`PW_PINNED_IMAGE=1`) or with `VISUAL=1`.
+- CI template: pull requests and manual runs only (no re-run on push to main), cancel-in-progress, `check` job
+  without e2e, functional e2e in 3 shards in the pinned image (`fullyParallel` chromium project so one file can
+  split), a separate `visual` job, failure artifacts only (no screenshot uploads).
+- `/ui-slice`, `/slice`, `/wave`, `/autopilot`, `/scaffold`, `/docs`, `/release`, `/spec-to-plan`, `reviewer`,
+  00-core "Ready to commit" block (`Full suite: not run: next milestone or CI`, `Visual check:` line), AGENTS.md
+  definition of done, design-system checklist: follow the above. `/docs` no longer copies screenshots into
+  `docs/screenshots/` (only if the human asks, at most one per main screen).
+
 ## [0.14.0] — 2026-12-07
 Builds started on old majors (Node 22 when 24 and 26 were LTS) because the profile named version numbers and
 nothing told the agent to check. Versions are now looked up at plan time and recorded.

@@ -32,7 +32,8 @@ You review code you did not write. You have no stake in it passing. Do not edit 
    - States: loading, empty, error (API message shown, 401 → login) and success all handled; no double submit.
    - Security: no `dangerouslySetInnerHTML`, no secrets in `VITE_*`, user content rendered as text.
    - Accessibility: labels, roles, keyboard use; the e2e spec runs axe.
-   - Tests: component tests for each state, an e2e flow with a failure path, a screenshot saved.
+   - Tests: component tests for each state, an e2e flow with a failure path. No screenshot, diff image or report
+     image added to git (only pixel baselines in `web/e2e/__screenshots__/`, and only when SPEC.md asks for them).
    - Design (read `harness/rules/design-system.md`): only `ds-*` colours (no Tailwind default palette or raw hex),
      kit components used instead of ad-hoc copies, one primary action per screen, no shadows / gradients /
      nested cards, numbers `tabular-nums`, icons only via `Icon`. Report misses as low severity unless they

@@ -7,7 +7,8 @@
 #                                       make check reuses the step's last full pass when nothing changed since
 #                                       (scripts/check.sh pass cache), so a green step is not tested twice.
 #                                       It first waits for the previous checkpoint's background full verify, and
-#                                       after committing starts one for this checkpoint (scripts/verify-full.sh).
+#                                       after committing starts one for this checkpoint when FULL_VERIFY=slice
+#                                       (scripts/verify-full.sh; by default full runs are for milestones and CI).
 #   auto-checkpoint.sh end              clear .harness/mode and print the branch summary
 #   auto-checkpoint.sh status           print mode, branch and checkpoint count
 #   auto-checkpoint.sh inbox-done <file> move a processed change request from docs/auto/inbox/ to inbox/done/
@@ -84,7 +85,8 @@ case "${1:-}" in
     fi
     git commit -q -m "$msg" -m "Auto-mode checkpoint (scripts/auto-checkpoint.sh). Decisions: docs/auto/AUTO-DECISIONS.md"
     echo "✅ Checkpoint $(git rev-parse --short HEAD) on $(branch): $msg"
-    if [ -f package.json ]; then ./scripts/verify-full.sh start; fi
+    # Starts only when FULL_VERIFY=slice (harness.env); otherwise the full suite runs at milestones and in CI.
+    if [ -f package.json ]; then ./scripts/verify-full.sh start slice; fi
     ;;
 
   end)

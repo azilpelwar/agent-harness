@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Background full verify: the whole suite on an exact snapshot of a finished slice, while the next slice starts.
-# A slice's gate runs only the tests its change can reach (CHECK_SCOPE=affected). This closes the gap: right after
-# that gate passes, the full suite runs on a frozen copy of exactly that code, and nothing new is committed (and no
-# new step is handed over) until it is green. A miss is found against the slice that caused it, before anything
-# else lands on top.
+# Background full verify: the whole suite on an exact snapshot of the code, while other work goes on.
+# A step's gate runs only the tests its change can reach (CHECK_SCOPE=affected). At milestones (and after each
+# wave or slice if FULL_VERIFY asks for it) the full suite runs on a frozen copy of exactly that code, and nothing
+# new is committed on top until it is green.
 #
-#   verify-full.sh start    snapshot the working tree (tracked + untracked, as a commit object; no branch or index
+#   verify-full.sh start [slice|wave|milestone]
+#                           (default milestone) Starts only if FULL_VERIFY in harness.env covers that point:
+#                           FULL_VERIFY=milestone runs it for `milestone` only, `wave` for wave and milestone,
+#                           `slice` for all three. Otherwise it says so and exits 0: the change was gated by its
+#                           affected tests, and the full suite runs at the next milestone or in CI.
+#                           Then: snapshot the working tree (tracked + untracked, as a commit object; no branch or index
 #                           is touched), then run `CHECK_SCOPE=full make check` on it in the background, in its own
 #                           git worktree (.harness/verify/wt), test databases (app_verify, app_verify_e2e) and e2e
 #                           ports (VERIFY_API_PORT, VERIFY_WEB_PORT), so it never collides with the next slice's work.
@@ -53,6 +57,13 @@ case "${1:-}" in
   clear-failure)   # called by check.sh after a full pass on the current tree: that pass supersedes a failed verify
     id="$(last)"; [ -n "$id" ] && [ "$(state_of "$id")" = "fail" ] && echo superseded > "$vdir/$id/state"; exit 0 ;;
   start)
+    point="${2:-milestone}"
+    rank() { case "$1" in slice) echo 1 ;; wave) echo 2 ;; milestone) echo 3 ;; *) echo 0 ;; esac; }
+    [ "$(rank "$point")" -gt 0 ] || { echo "verify-full: start takes slice, wave or milestone (got: $point)"; exit 1; }
+    if [ "$(rank "$point")" -lt "$(rank "${FULL_VERIFY:-milestone}")" ]; then
+      echo "▶ no background full verify after a $point (FULL_VERIFY=${FULL_VERIFY:-milestone}): the full suite runs at the next milestone and in CI"
+      exit 0
+    fi
     do_wait || exit 1
     fp="$(./scripts/fingerprint.sh)" || { echo "verify-full: cannot fingerprint the tree"; exit 1; }
     id="$(date +%Y%m%d-%H%M%S)"; mkdir -p "$vdir/$id"; echo "$id" > "$vdir/last"
@@ -109,5 +120,5 @@ case "${1:-}" in
     ) </dev/null >/dev/null 2>&1 &
     echo $! > "$vdir/$id/pid"; disown 2>/dev/null || true
     echo "▶ full verify started in the background: $subject (id $id; ./scripts/verify-full.sh status | wait)" ;;
-  *) sed -n '2,20p' "$0"; exit 1 ;;
+  *) sed -n '2,25p' "$0"; exit 1 ;;
 esac

@@ -1,32 +1,90 @@
-# Copied by /scaffold. Every pull request runs the definition of done (make check, e2e included when web/ exists),
-# the spec audit's format and coverage check (inside make check), and a secret scan.
+# Copied by /scaffold. Every pull request runs the definition of done once, in parallel jobs:
+#   check    make check, full scope, without e2e (lint, typecheck, format, API and web unit tests, spec audit format)
+#   e2e      UI projects: the functional e2e split into shards, in the pinned Playwright image (docker-compose.e2e.yml)
+#   visual   UI projects with pixel baselines (web/e2e/visual): in the same pinned image, so baselines match
+#   secrets  gitleaks
+# Nothing runs twice: e2e is not repeated inside `check`, a merge to main does not re-run what the pull request
+# already ran (no push trigger; run it by hand with workflow_dispatch), and a new push cancels the run it replaces.
+# Shards split by test, not by file (fullyParallel in the chromium project). If one shard gets much slower than the
+# others, rebalance (more shards, or group specs by run time) rather than letting the slowest job set the pace.
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - run: npm ci
-      - run: '[ ! -f web/package.json ] || npm ci --prefix web'
-      - run: '[ ! -f web/package.json ] || npx --prefix web playwright install --with-deps chromium'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: '[ ! -f web/package.json ] || npm ci --prefix web --no-audit --no-fund'
       # make check starts Postgres itself (make db: docker compose, 127.0.0.1:DB_DEV_PORT from harness.env).
       - run: FORCE=1 CHECK_SCOPE=full make check
-      - uses: actions/upload-artifact@v4
+        env:
+          SKIP_E2E: '1'
+
+  e2e:
+    name: e2e (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Playwright in the pinned image
+        if: hashFiles('docker-compose.e2e.yml') != ''
+        run: docker compose -f docker-compose.e2e.yml run --rm e2e --project=chromium --shard=${{ matrix.shard }}/3
+        env:
+          CI: '1'
+          NPM_CACHE_DIR: /home/runner/.npm
+      - name: Hand files written by the container (root) back to the runner user
         if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" . "$HOME/.npm" 2>/dev/null || true
+      # Only on failure: the trace and report to debug it. Review screenshots are not uploaded.
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          name: screenshots
-          path: .harness/screenshots/
+          name: e2e-failures-${{ matrix.shard }}
+          path: |
+            web/test-results/
+            web/playwright-report/
           if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pixel baselines in the pinned image
+        if: hashFiles('web/e2e/visual/**') != ''
+        run: docker compose -f docker-compose.e2e.yml run --rm e2e --project=visual
+        env:
+          CI: '1'
+          NPM_CACHE_DIR: /home/runner/.npm
+      - name: Hand files written by the container (root) back to the runner user
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" . "$HOME/.npm" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diffs
+          path: web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   secrets:
     runs-on: ubuntu-latest
     # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.

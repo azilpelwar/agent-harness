@@ -69,6 +69,7 @@ Write all code now; do not copy from elsewhere (except the design-system files f
     Versions row says; a package missing from the table gets a row first (`harness/rules/versions.md`).
 11b. CI: copy `harness/templates/github/workflows/ci.yml` and `weekly.yml` to `.github/workflows/`, and
     `harness/templates/github/dependabot.yml` to `.github/dependabot.yml` (drop its `/web` entry if there is no UI).
+    No UI: delete the `e2e` and `visual` jobs from `ci.yml` (they need `docker-compose.e2e.yml`).
     Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
     with a message when its secrets are not set, so a fresh fork stays green.
 
@@ -105,13 +106,19 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
     dev server (`vite --port $E2E_WEB_PORT --strictPort`, its `/api` proxy pointed at `E2E_API_PORT`), ports read from
     `process.env` with the `harness.env` values as defaults (3100 / 5174), **`reuseExistingServer: false`** (a
     leftover server would serve old code or the wrong database; `scripts/e2e-ports.sh` clears or reports one before
-    each run), `workers: Number(process.env.E2E_WORKERS ?? 1)`, chromium only. Add `app_e2e` and `app_verify_e2e` to `docker/db-init.sql`.
+    each run), `workers: Number(process.env.E2E_WORKERS ?? 1)`, chromium only: a `chromium` project
+    (`testIgnore: ['visual/**']`, `fullyParallel: true` so CI can shard one spec file across jobs) and, only when
+    `process.env.PW_PINNED_IMAGE === '1' || process.env.VISUAL === '1'`, a `visual` project (`testDir: './e2e/visual'`,
+    `snapshotPathTemplate: '{testDir}/../__screenshots__/{platform}/{arg}{ext}'`, `retries: 0`). Without pixel specs
+    the `visual` project simply finds nothing. Add `app_e2e` and `app_verify_e2e` to `docker/db-init.sql`.
     `web/e2e/helpers/layout.ts`: `expectNoOverflow(page)`, which asserts
     `document.documentElement.scrollWidth <= clientWidth` and lists the widest offending elements in the failure
     message, and `VIEWPORTS` (default `[{ width: 375, height: 800 }, { width: 1280, height: 800 }]`; use the
-    viewports SPEC.md names instead, if it names any). Every screen spec runs it at each viewport.
+    viewports SPEC.md names instead, if it names any). Every screen spec runs it at each viewport. Same file:
+    `snap(page, name)`, which writes `../.harness/screenshots/<name>.png` only when `process.env.SCREENSHOTS === '1'`
+    and otherwise does nothing (review screenshots are opt-in and never committed: `harness/rules/ui.md`).
     `web/e2e/home.spec.ts`: home page loads, shows "ok" from /health, axe scan has no serious/critical violations,
-    `expectNoOverflow` at every viewport, screenshot to `../.harness/screenshots/home.png`.
+    `expectNoOverflow` at every viewport, `snap(page, 'home')`.
     `web/e2e/theme.spec.ts` (unless `UI_THEMES=light`): with `colorScheme: 'dark'` the page loads dark
     (`html[data-theme="dark"]`), with `'light'` and with `'no-preference'` it loads light; `page.emulateMedia`
     switching the scheme while open re-themes the page; the toggle switches theme, the choice survives a reload, and
@@ -121,6 +128,11 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 18. `docker-compose.yml`: add `web` (build `./web`, ports `8080:80`, `depends_on: app: condition: service_healthy`).
     The API stays on 3000 for API clients; people use the UI on 8080.
 19. `web/.dockerignore`. Install the browser once: `npx --prefix web playwright install chromium`.
+19b. Pinned e2e image (the one CI and `make visual` / `make e2e-docker` use): copy
+    `harness/templates/e2e/docker-compose.e2e.yml` to the repo root and `harness/templates/e2e/e2e-run.sh` to
+    `docker/e2e-run.sh` (executable). Set the image to `mcr.microsoft.com/playwright:v<@playwright/test version in
+    web/package-lock.json>-noble` and Postgres to the same image as `docker-compose.yml` (drop `db` when
+    `CAP_DB=none`). The e2e API reads `E2E_DATABASE_URL` (already in the config above), so it reaches `db` by name.
 
 ## Verify — do not finish until all pass
 - `npm run lint && npm run typecheck && npm test`
@@ -129,6 +141,7 @@ Otherwise read `harness/rules/ui.md` and the Frontend profile in AGENTS.md, then
 - If `web/` was created: `make check` (includes web lint, typecheck, component tests and e2e), and with the
   stack up, `curl -fsS localhost:8080/` returns the page and `curl -fsS localhost:8080/api/health` returns ok.
   The "What to test yourself" UI line is: open http://localhost:8080, expect the app shell and "API: ok",
-  toggle the theme (light/dark both readable, no flash on reload), plus the screenshot path.
+  toggle the theme (light/dark both readable, no flash on reload). Check it once with
+  `SCREENSHOTS=1 npx --prefix web playwright test e2e/home.spec.ts` and give the local path (not committed).
 - Do not commit. Review flag: 🟢 GLANCE AND APPROVE (only `docker-compose.yml` ports/env and `.env.example` deserve a look).
   End with the "Ready to commit" block, suggested message `chore: scaffold app skeleton`.

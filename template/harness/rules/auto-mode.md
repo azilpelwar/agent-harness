@@ -106,9 +106,16 @@ Use subagents in parallel when their write sets don't overlap, never more than `
   "Shared files" in AGENTS.md plus new migration numbers (assign them up front), `web/src/router.tsx`,
   `docs/API.md`, `CHANGELOG.md`, `STATE.md` and the logs. Only the orchestrator runs `make check` and touches the database.
 - Subagent models follow `harness/rules/models.md`: only `MODEL_TIERS` families, your tier or one below.
-- After a parallel group, one gating `make check` and then one checkpoint for the group (it starts the background
-  full verify of the group's code) (the checkpoint reuses that
-  pass; never run the suite twice on the same code).
+- After a parallel group, one gating `make check` and then one checkpoint for the group (the checkpoint reuses that
+  pass; never run the suite twice on the same code). Gates are affected-scope; the full suite and `make visual`
+  run at milestones (`/redteam`, `/spec-audit`, `/release`) unless `FULL_VERIFY` asks for more
+  (`harness/rules/testing.md`, "Size the check to the change").
+- **One shared brief, one build.** Keep `.harness/brief.md` current (repo and branch, state of the build, rules every
+  worker shares, files they must not touch, the test policy, which Docker images, builds and browsers already
+  exist). Every worker prompt says "read `.harness/brief.md` first" and adds only its own task. Workers never
+  rebuild images, reinstall dependencies or browsers, or start a second dev server; they stop any server they start.
+- Workers run only the test files of what they change; they never run `make check`, the full e2e suite,
+  `make visual`, or take screenshots of screens they did not change.
 - A bug in a shared file or component found while reviewing one item is fixed once, by the orchestrator, before the
   next group starts, and logged in `.harness/shared-findings.md` (`/wave` step 5).
 
