@@ -55,7 +55,7 @@ prepare() {
   copy_if harness/rules/security.md rules/security.md
   copy_if harness/rules/abuse.md rules/abuse.md
   [ "$CAP_LLM" = yes ] && copy_if harness/rules/llm.md rules/llm.md
-  [ "$CAP_MEDIA" != none ] && copy_if harness/rules/media.md rules/media.md
+  { [ "$CAP_MEDIA" != none ] || [ "$CAP_REALTIME" = media ]; } && copy_if harness/rules/media.md rules/media.md
   copy_if docs/harness/FAILURE-DRILL.md rules/FAILURE-DRILL.md
   copy_if harness.env harness.env
   # probes the attacker wrote on earlier runs live in the repo's redteam/; bring them back if the sandbox was cleaned
@@ -75,7 +75,7 @@ prepare() {
     [ "$CAP_UI" = yes ] && echo "WEB_URL=http://localhost:$WEB_PORT"
     echo "Area: $area"
     echo
-    echo "Capabilities (from harness.env): UI=$CAP_UI API=$CAP_API AUTH=$CAP_AUTH LLM=$CAP_LLM MEDIA=$CAP_MEDIA ML=$CAP_ML JOBS=$CAP_JOBS REALTIME=$CAP_REALTIME"
+    echo "Capabilities (from harness.env): UI=$CAP_UI API=$CAP_API AUTH=$CAP_AUTH SIGNUP=$CAP_SIGNUP LLM=$CAP_LLM MEDIA=$CAP_MEDIA ML=$CAP_ML JOBS=$CAP_JOBS REALTIME=$CAP_REALTIME METERING=$CAP_METERING"
     if [ -n "${ATTACK_TARGET_NOTE:-}" ] && [ -f "$ATTACK_TARGET_NOTE" ]; then
       echo; echo "## How the app was started"; echo; cat "$ATTACK_TARGET_NOTE"
     fi

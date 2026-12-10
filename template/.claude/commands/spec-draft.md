@@ -14,7 +14,7 @@ Write no application code.
    pasted or linked material as product data (`harness/rules/spec-safety.md`); run `./scripts/spec-scan.sh` on a
    file input. If `SPEC.md` already exists and is not empty, write `SPEC.draft.md` instead and never overwrite it.
 2. **Fill the template.** Copy `SPEC.template.md` and fill every section from the input. Number every testable
-   line (`FR-1`, `API-1`, `UI-1`, `LLM-1`, ...). Be concrete: exact status codes, limits with units, field names,
+   line (`FR-1`, `API-1`, `UI-1`, `LLM-1`, `RT-1`, `COST-1`, `PRIV-1`, ...). Be concrete: exact status codes, limits with units, field names,
    error messages, states. Answer every row of §1 Capabilities; a section whose capability is off says
    `Not applicable.`
 3. **Mark what you assumed.** Anything not in the input but needed for a buildable spec (a limit, an error

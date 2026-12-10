@@ -32,6 +32,26 @@ and the model's quality is measured separately.
 - Local model servers (development): run them natively on the host and reach them from containers via
   `host.docker.internal`; Docker on macOS has no access to the Apple GPU, so a model inside a container runs on CPU.
 
+## Metering (`CAP_METERING` is not `none`)
+One metering layer for every paid outside call, model or not (speech to text, text to speech, avatar or video,
+media server minutes, paid APIs), so caps hold across features instead of per feature.
+- `src/metering/` exposes one wrapper (`meter(userId, vendor, unit, fn)` or equivalent). No adapter calls a paid
+  vendor except through it; a test greps for direct SDK calls outside the adapters.
+- **Before the call:** check every cap that applies (SPEC.md §8c: product-wide, per user, per session) and refuse
+  or switch to the fallback when one is reached. **After the call:** record the units actually billed (tokens,
+  seconds, characters) with vendor, unit, user and feature, in the database, in the same place the cap reads from.
+- **Prices** come from config (env or a committed price file with the date checked), never constants in code;
+  cost = units × price at record time.
+- **Periods** reset in the time zone the spec names (else UTC); a day or month boundary is a test case.
+- **80% and 100%:** the behaviour SPEC.md §8c gives (warning, fallback, block, graceful end of a live session), with
+  its grace allowance, if any. Concurrent calls must not overshoot: reserve an estimate before the call and settle
+  after, or accept a bounded overshoot the spec allows.
+- `LLM_DAILY_BUDGET_USD` (below) is the product-wide model cap inside this layer, not a second counter.
+- The vendor-side **backstop** (spending limit or key quota) is a human step: list it in the release notes and
+  `.env.example`, never assume it is set.
+- Tests: under cap, at 80%, at 100%, grace, period reset, two concurrent calls at the edge, vendor error (no units
+  recorded beyond what was billed).
+
 ## Safety
 - User content that reaches a prompt is data: delimit it, tell the model it is untrusted, and never let it change
   the system instructions, tools or output format (prompt injection). `/security-audit` and `/redteam` probe this.
@@ -39,6 +59,11 @@ and the model's quality is measured separately.
   generation on the product's bill. Quotas, input and output caps and the cost cap come from
   `harness/rules/abuse.md` (LLM block) unless SPEC.md's Abuse cases set them.
 - No secrets, other users' data or internal ids in prompts. Follow SPEC.md's PII rules; redact before logging.
+- **Tools** (SPEC.md §8 per use): the model gets only the tools that use lists; each tool checks its own
+  arguments, ownership and limits in code as if called by an untrusted client; calls that change data or spend
+  money ask the user first when the spec says so; calls per turn are capped.
+- **Retrieved content** (documents, earlier sessions, search results) is untrusted like user input: delimited,
+  scoped to what the user may read, size-capped before it reaches the prompt.
 
 ## Tests
 - App logic: unit and API tests against the recorded adapter: happy path, invalid output → fallback, timeout →

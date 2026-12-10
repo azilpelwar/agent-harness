@@ -14,11 +14,16 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    `SPEC.template.md`, copy its §1 table. Otherwise decide each from the text: UI if it describes screens, pages, a
    web app, a dashboard or forms; API unless it is a frontend-only app with no server logic; DB `postgres` if
    anything must persist across restarts; LLM if the product itself calls a model; ML for its own non-LLM model
-   (browser or server); Media for upload, processing, playback or generation of image, audio or video, plus
-   `camera` / `microphone` for live capture in the browser; Jobs for scheduled or queued work; Realtime for live push.
+   (browser or server); Media for upload, processing, playback or generation of image, audio, video or documents,
+   plus `camera` / `microphone` / `screen` for live capture in the browser; Jobs for scheduled or queued work;
+   Realtime `push` for live updates, `media` for live audio or video sessions; Metering when paid outside calls need
+   cost caps (`per-user` if any cap is per user); Sign-up policy from who may create an account; `UI_DESIGN=custom`
+   only when §7b lists overrides.
    When unclear, choose the smaller option and add it to the open questions ("Add a UI?").
    Record one `docs/DECISIONS.md` entry ("Capabilities") with each value and the spec line that decided it, then
-   read the rule files the capabilities switch on (`harness/rules/ui.md`, `llm.md`, `media.md`, `evals.md`).
+   read the rule files the capabilities switch on (`harness/rules/ui.md`, `design-system.md`, `llm.md`, `media.md`,
+   `evals.md`). Copy SPEC.md §18 (Decisions already made), if present, into docs/DECISIONS.md as given; flag any
+   that conflicts with the Stack. List every open `(assumed)` line in the reply.
    Requirements that can only be proven with human-labelled data are `needs-human-data` in the audit until it
    exists; requirements only measurable by hand on real hardware are `manual-pending` with a written procedure.
    If SPEC.md does not follow `SPEC.template.md`, list the template sections it leaves empty (scope, limits,
@@ -36,7 +41,8 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    (tables, columns, types, FKs, unique/check constraints).
 4. Write `docs/DECISIONS.md` entries for every ambiguity, with the choice you made.
 4b. **Abuse cases.** For every block of `harness/rules/abuse.md` whose capability or feature the product has, make
-   sure SPEC.md's Abuse cases cover it: keep the spec's own AB-n, and for each block it lacks (or "Use the harness
+   sure SPEC.md's Abuse cases cover it: keep the spec's own AB-n, apply the replacements its "Harness defaults that
+   don't fit" line names (a missing line is an open question), and for each block it lacks (or "Use the harness
    defaults") add the default limits as numbered decisions in docs/DECISIONS.md (`D-n Abuse: LLM scope guard and
    quotas`), not edits to SPEC.md. Each becomes an `Abuse` criterion on the card that builds the feature.
 5. **Story cards: write `docs/stories/`**, one card per slice and per screen, in the format of

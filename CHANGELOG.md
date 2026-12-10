@@ -1,5 +1,28 @@
 # Changelog (harness)
 
+## [0.18.0] — 2026-12-10
+Writing the spec for a voice-avatar app (live speech sessions with a server-side agent, paid speech and model calls,
+an external identity provider, a custom look) showed that `SPEC.template.md` had nowhere to put real-time media,
+cost caps across vendors, privacy, or design overrides, so each would have been guessed during the build.
+### Added
+- `SPEC.template.md`: §7b Visual design (default, or token overrides for light and dark, fonts, density, radius,
+  per-screen theme), §8c Metering and cost caps (`COST-n`), §9b Real-time sessions (`RT-n`: media server, agent
+  worker, turn pipeline, latency budget per stage, lifecycle, fallbacks, what is stored), §12b Data handling and
+  privacy (`PRIV-n`), optional §18 Decisions already made, Later phases (no ids) in §4, Additional services with
+  health checks in §16, tools, retrieved content, guardrails and an eval plan per use in §8, a required "Harness
+  defaults that don't fit" line in §14b, sign-up and account lifecycle in §3, and the `(assumed)` tag explained.
+- Capabilities: `CAP_AUTH=external`, `CAP_SIGNUP` (open, invite-only, allowlist), `CAP_METERING` (none, global,
+  per-user), `UI_DESIGN` (default, custom), media `document` and `screen`.
+- Rules: external auth in `security.md` and AGENTS.md (JWKS verification, allowlist check on every request, signed
+  deletion webhook); one metering layer for every paid call in `llm.md`; tools and retrieved content rules in
+  `llm.md`; documents, `getDisplayMedia` and media sessions in `media.md`; live media session limits in `abuse.md`;
+  custom design overrides in `design-system.md`; the agent worker runtime in AGENTS.md; matching `/scaffold` steps.
+### Changed
+- `CAP_REALTIME` is `none|push|media` (was `yes|no`). `scripts/harness-env.sh` reads an old `yes` as `push` and
+  `no` as `none`.
+- `/spec-to-plan` sets the new capabilities, copies §18 into `docs/DECISIONS.md`, applies §14b's replacements and
+  lists open `(assumed)` lines.
+
 ## [0.17.0] — 2026-12-08
 Upgrading a project was unsafe: re-running `install.sh` only filled in missing files and silently skipped every
 copy that failed (`cp -n ... 2>/dev/null || true`), and `--force` overwrote everything, including the project
