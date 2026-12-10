@@ -62,11 +62,12 @@ with the OS error and the installer exits 2; it never hides a failed copy. Insta
 ## Writing the spec, and how it shapes the build
 
 - **`SPEC.template.md`** is the spec format: numbered, testable requirements (`FR-n`, `API-n`, `UI-n`, `LLM-n`,
-  `MED-n`, ...), scope and out of scope, limits, edge cases, acceptance criteria and a runtime profile. No spec yet?
+  `MED-n`, `RT-n`, `COST-n`, `PRIV-n`, ...), scope and out of scope, limits, edge cases, acceptance criteria and a runtime profile. No spec yet?
   `/spec-draft "<your idea>"` fills the template, tags every guess `(assumed)` and asks you only what it cannot infer.
   A free-form spec still works: `/spec-to-plan` lists the template sections it leaves empty as open questions.
-- **Capabilities** (spec §1 → `CAP_*` in `harness.env`): UI, API, database, auth, LLM, media (image, audio, video),
-  background jobs, realtime. They switch layers on or off everywhere: an API-only app gets no `web/`, a frontend-only
+- **Capabilities** (spec §1 → `CAP_*` in `harness.env`): UI, API, database, auth (including an external identity
+  provider) and sign-up policy, LLM, media (image, audio, video, documents, camera, microphone, screen), background
+  jobs, realtime (push, or live media sessions with an agent worker), and metering with cost caps. They switch layers on or off everywhere: an API-only app gets no `web/`, a frontend-only
   app no server, `CAP_DB=none` no Postgres; LLM products get `harness/rules/llm.md` (adapter, recorded responses so
   checks never call a live model, `make eval`, cost limits, prompt-injection tests); media products get
   `harness/rules/media.md` (streamed limits, probes, background processing, a storage adapter).

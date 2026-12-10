@@ -26,6 +26,23 @@ alwaysApply: false
 - Login errors are identical for "no such user" and "wrong password" (401, same message).
 - Never return password hashes or tokens in list/detail responses.
 
+## External auth (`CAP_AUTH=external`: a hosted identity provider issues the tokens)
+- Verify every token against the provider's **JWKS**: fetch from the configured URL, cache it, refetch once on an
+  unknown `kid` (rate limited, so a forged `kid` cannot make the API hammer the provider), never accept a key from
+  the token itself (`jku`, `x5u`, embedded `jwk`).
+- Check `iss` and `aud` exactly against config, `exp` and `nbf` with a small clock skew (≤ 60 s), and an algorithm
+  allowlist (the provider's, e.g. `RS256`; never `none` or `HS*` with the public key).
+- The local user is keyed by the provider's stable subject id (`sub`), never by email; email is a profile field.
+- **Sign-up policy** (`CAP_SIGNUP=invite-only|allowlist`): the server checks the invite or allowlist on **every**
+  authenticated request (a revoked entry locks the user out at once), not only in the provider's sign-up screen,
+  which a user can bypass by calling the provider directly. Not allowed → 403 with the error shape and the spec's
+  message. Allowlist entries are normalised like signup emails (`abuse.md`).
+- **Provider webhooks** (user deleted, disabled, email changed): verify the provider's signature over the raw body
+  and its timestamp (reject replays older than 5 minutes), handle each event idempotently by event id, and on
+  delete remove or anonymise the user's data as SPEC.md §12b says (stored files and vendor copies included).
+- Tests mint tokens with a local key served from a fake JWKS: valid, expired, wrong `iss`, wrong `aud`, unknown
+  `kid`, `alg: none`, not on the allowlist, and a forged or replayed webhook.
+
 ## Input limits
 - `bodyLimit` 100kb. String max lengths on every field. Numbers: min/max, integers where expected.
 - Reject negative/zero amounts where they make no sense. Validate UUID format on path params (400, not 500).
@@ -72,7 +89,8 @@ rule applies, `/security-audit` writes tests for it and `/redteam` probes it fro
   `*`): WebAssembly or on-device ML (`CAP_ML=browser`) → `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'
   blob:`; captured or generated media → `media-src 'self' blob:`, `img-src 'self' blob: data:`; camera/microphone →
   `Permissions-Policy: camera=(self), microphone=(self)` and everything else off; realtime → `connect-src 'self'`
-  plus the same-origin `wss:`. Model files, WASM and workers are **self-hosted** (served from the app with long cache
+  plus the same-origin `wss:` (`CAP_REALTIME=media`: plus the media server's `wss:` origin); screen sharing needs
+  `display-capture=(self)` in `Permissions-Policy`. Model files, WASM and workers are **self-hosted** (served from the app with long cache
   headers and a content hash in the name), never loaded from a CDN at runtime.
 - **Tokens or codes users present** (invites, reset links, access codes, passes): unguessable (≥128 bits), single use where the
   spec implies it, compared in constant time, rate limited.

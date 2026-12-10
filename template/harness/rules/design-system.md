@@ -142,6 +142,23 @@ divider or a canvas-filled row instead.
   </script>
   ```
 
+## Custom design (`UI_DESIGN=custom` in `harness.env`)
+
+SPEC.md §7b lists token overrides. Apply them as **values**, never as new structure:
+- **Colours:** change the values of the `--ds-*` variables in `web/src/styles/tokens.css`, in both the light block
+  and the `[data-theme='dark']` block (and the system-dark block that mirrors it), plus the matching palette in
+  `src/design/tokens.ts`. Keep every variable name; components keep using `ds-*` classes. Every text/surface pair
+  must still pass WCAG AA in both themes: check the new pairs before the first screen, and axe re-checks in e2e.
+- **Fonts:** `fontFamily.sans` in `tailwind.preset.cjs`, self-hosted files (`@fontsource/*` or `web/public/fonts/`),
+  at most two families and the weights the spec names.
+- **Radius:** the `--ds-radius-*` values. **Density** `compact`: smaller paddings and row heights through the kit's
+  own class patterns, applied once in the kit, never per page.
+- **Per-screen theme:** a screen §7b pins to one theme sets `data-theme` on its own root element (not on `<html>`,
+  so the user's choice for other screens is untouched) and hides `ThemeToggle` while it is shown.
+- Log each override in `docs/DECISIONS.md`. Anything §7b asks for that would break the rules above (shadows,
+  gradients, a second accent, raw hex in components) is an open question, not applied silently. Everything §7b
+  does not mention keeps the default.
+
 ## Components
 
 **Buttons** (`Button`): `primary` (accent fill, white text) for the one main action; `secondary` (1px border,

@@ -68,9 +68,24 @@ says so.
 - Per-user and per-recipient limits (default 10 per hour, 3 per recipient per day), no free-text in the subject or
   sender name, and an unsubscribe or block path where the spec has one. The product must not be a free spam relay.
 
-## Realtime (`CAP_REALTIME=yes`)
+## Realtime (`CAP_REALTIME` is not `none`)
 - Connections per user (default 5) and per IP, message rate per connection, max message size, idle timeout, and
   subscriptions only to channels the user can read.
+
+## Live media sessions (`CAP_REALTIME=media`)
+A live session with a server-side agent runs paid speech, model and media calls every second it is open, so an
+open tab is a running bill.
+- **One live session per user** at a time (default 1); a second join ends or refuses the first, as the spec says.
+- **Session length:** max minutes per session (spec value, else 30), with a warning before the end.
+- **Minutes per user per day** (default 60) and sessions per user per day (default 10), counted by the metering
+  layer (`llm.md` "Metering"), plus a lower allowance for unverified accounts.
+- **Silence and idle timeout:** no speech from the user for 2 minutes (default) ends the session; a hidden tab or
+  lost connection that does not come back within the reconnect window (default 30 s) ends it too.
+- **Join tokens:** issued by the API only, for one session the caller owns, short-lived (default 10 minutes to
+  join), and never reusable for another session; the media server rejects joins it did not get from the API.
+- **Agent dispatch:** an agent joins only sessions the API created; sessions that end free their agent at once
+  (no orphaned agents billing in empty rooms).
+- Tests: second session, length cap, daily minutes cap, silence timeout, expired and foreign join tokens.
 
 ## Reporting
 - Abuse findings with a limit the spec states are FAIL. Missing limits the spec does not state are RISK: fixed

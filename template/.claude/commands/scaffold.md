@@ -22,7 +22,8 @@ Write all code now; do not copy from elsewhere (except the design-system files f
   in compose), `test/fixtures/media/` with tiny samples, and `ffmpeg`/`ffprobe` in the image if audio or video is on.
 - `CAP_MEDIA` includes `camera`/`microphone`: `web/src/core/` for the framework-free real-time logic (with a
   synthetic-input unit test), a capture hook that requests on user action, maps each error to its message and stops
-  every track on unmount and `visibilitychange`; Playwright launches Chromium with the fake-device flags and a small
+  every track on unmount and `visibilitychange` (`screen`: a `getDisplayMedia` hook that also handles the user
+  stopping the share from the browser bar); Playwright launches Chromium with the fake-device flags and a small
   recorded fixture from `test/fixtures/media/` (`harness/rules/media.md`).
 - `CAP_LLM=yes` or `CAP_ML≠none`: `evals/ground-truth/README.md` (what the human puts there), `evals/run.ts`,
   `evals/results/`, an `eval` script, and an empty `docs/EVALS.md` table (`harness/rules/evals.md`). `CAP_ML=browser`:
@@ -30,7 +31,16 @@ Write all code now; do not copy from elsewhere (except the design-system files f
   in `harness/rules/security.md`.
 - `CAP_JOBS=yes`: `src/worker.ts` (same image, own compose service `worker`, graceful shutdown) and an in-process
   runner for tests.
-- `CAP_REALTIME=yes`: the websocket/SSE plugin registered in `buildApp()` behind the same auth.
+- `CAP_REALTIME=push`: the websocket/SSE plugin registered in `buildApp()` behind the same auth.
+- `CAP_REALTIME=media`: the media server as a compose service (dev config, loopback ports), an `agent` service for
+  the agent worker (AGENTS.md "Agent worker runtime"), a join-token route in the API, and a health check per
+  service from SPEC.md §16 Additional services.
+- `CAP_METERING≠none`: `src/metering/` (`harness/rules/llm.md` "Metering"): usage table migration, price table in
+  config, the `meter()` wrapper and cap checks, with tests for 80%, 100% and the period reset.
+- `CAP_AUTH=external`: `src/plugins/auth.ts` verifying provider tokens via JWKS, a test JWKS and token helper in
+  `test/helpers/`, the provider webhook route, and the provider's env var names in `.env.example`.
+- `UI_DESIGN=custom`: apply SPEC.md §7b to `web/src/styles/tokens.css` and `tailwind.preset.cjs` only
+  (`harness/rules/design-system.md` "Custom design").
 - `CAP_UI=yes`: the Web UI section below (`docs/SCREENS.md` exists exactly when it is yes).
 
 ## Create
