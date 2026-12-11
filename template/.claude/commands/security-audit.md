@@ -8,7 +8,8 @@ An attacker-style review with tests (assume real users will probe it). Checklist
 `harness/rules/abuse.md`. **The attack tests are written by a fresh-context subagent, not by you.** You built this
 code; tests you write probe what you already thought of. You run the checks and fix what fails.
 
-0. **Attack-test writer.** Launch a subagent (a family in `MODEL_TIERS`, at your tier: `harness/rules/models.md`)
+0. **Attack-test writer.** Launch a subagent on the family `./scripts/review-model.sh <your model>` prints
+   (another family than yours where `MODEL_TIERS` has one: `harness/rules/models.md` "Reviewer independence")
    with a brief that holds only: "Read SPEC.md, harness/rules/security.md and harness/rules/abuse.md, then the code
    in src/ (and web/ if present). Write failing-if-vulnerable tests in test/security.test.ts and
    test/abuse.test.ts for every route and every capability block that applies, following the list below. Do not

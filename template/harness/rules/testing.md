@@ -26,13 +26,32 @@ Plus, where relevant: duplicates (409), business rule violation (422), paginatio
 ## Style
 - One `describe` per endpoint: `describe('POST /accounts', ...)`.
 - Test names state behaviour: `it('returns 404 when account belongs to another user')`.
-- Assert on the contract, not on internals. Don't mock the DB.
+- Assert on the contract, not on internals. Don't mock the DB (checked: `rule-checks.sh no-db-mock`).
 - A failing test is information: fix the code, not the test — unless the test contradicts SPEC.md.
 
 ## The human's tests
 - `test/human/` holds tests the human wrote. Never edit or delete them (settings deny it). If one fails, the code is
   wrong or the spec reading is: fix the code, or stop and ask.
 - `make check` fails on `.only` / `.skip` anywhere in tests.
+
+## Tests that can fail (mutation testing; `make mutation`, at `/release` and on request: 10–40 min)
+The same agent writes the code and its tests, so a test can pass for the wrong reason. `make mutation`
+(`scripts/mutation.sh`, StrykerJS) changes the code of every module a 🔴 story card writes (auth, money, stock,
+holds, ownership) and reruns its tests. Each surviving mutant is killed by a new or stronger test, or marked on the
+line above with `// Stryker disable next-line <Mutator>: <why it behaves exactly like the original>`. `/release`
+fails on any unexplained survivor; `docs/MUTATION.md` holds the score and the list. Never in a step's gate.
+
+## Random workload (`make workload`)
+Example-based tests reach the states the agent thought of. `test/workload/` runs a seeded random sequence of valid
+API actions (`WORKLOAD_STEPS`, default 1,000; mixed users, about one tick in five a parallel group), then every
+check in `load/verify.sql`, and fails on a 5xx, an action's own assertion or any violating row.
+- **Runs:** a short run (`WORKLOAD_SHORT_STEPS`) in every full-scope `make check` (milestones, full verify, CI); the
+  full run at `/release` and on request. Applies when `CAP_API=yes` and `CAP_DB=postgres`.
+- **Each slice that adds a write endpoint** (checked: `rule-checks.sh workload-coverage`) adds `test/workload/actions/<module>.ts` (valid requests only, every
+  random choice in `prepare`, the async part accepts only the statuses SPEC.md allows) and its invariants to
+  `load/verify.sql` (one `\echo == <name>` line, then a query returning only violating rows).
+- **A failure prints its seed.** Replay with `WORKLOAD_SEED=<seed> WORKLOAD_STEPS=<n> make workload`. After the fix,
+  the seed goes into `test/workload/seeds.json` with a note; it replays on every run and is never removed.
 
 ## Size the check to the change
 Checks are scoped to what just changed. The full suite, the full e2e run, pixel baselines and screenshots of every

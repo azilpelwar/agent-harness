@@ -253,6 +253,9 @@ skeletons. `prefers-reduced-motion` is respected by `tokens.css`.
 
 ## Checklist (each `/ui-slice`)
 
+`rule-checks.sh web-design-tokens` (in `make check`) fails on Tailwind default palette classes, raw hex, shadow and
+gradient utilities and `react-icons` imports outside `Icon`; the rest of this list is checked by eye.
+
 - [ ] Only `ds-*` colours; no Tailwind default palette, no raw hex in components.
 - [ ] One primary (accent) action on the screen; everything else secondary/ghost.
 - [ ] Inside `AppShell` + `PageShell` (or `NarrowShell` for auth/single forms, or immersive when SCREENS.md says

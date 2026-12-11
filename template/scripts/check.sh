@@ -22,6 +22,9 @@
 #      the same for web/
 #   2. tests: API tests (app_test database) and web unit tests (jsdom, no database)
 #   3. spec audit format/coverage, then web e2e + axe (slowest, last)
+#   Static also runs scripts/rule-checks.sh (rules a script can verify) and scripts/ops-check.sh (CAP_DEPLOY=yes).
+#   Full scope only: a short random-workload run (WORKLOAD_SHORT_STEPS actions, then load/verify.sql) when
+#   test/workload/workload.test.ts exists; the full run is `make workload` at /release.
 # Every phase's duration goes to .harness/timings.log (`time · phase · seconds · result`), so slow phases are visible.
 # The web block runs only when the project has a UI (web/package.json exists).
 set -uo pipefail
@@ -126,6 +129,9 @@ phase format    format_check
 phase focused   focused
 phase secrets   secrets
 phase screenshots screenshots
+phase rules     ./scripts/rule-checks.sh
+static+=(rules)
+if [ "${CAP_DEPLOY:-no}" = "yes" ]; then phase ops ./scripts/ops-check.sh; static+=(ops); fi
 if ls docs/stories/ST-*.md >/dev/null 2>&1; then phase stories ./scripts/story-check.sh; static+=(stories); fi
 if [ -x scripts/limits-check.sh ]; then phase limits ./scripts/limits-check.sh; static+=(limits); fi
 if [ $has_web = 1 ]; then
@@ -147,6 +153,15 @@ if [ ${#failed[@]} -eq 0 ]; then
     else echo "  - web unit tests: none affected"; fi
   fi
   [ ${#tests[@]} -gt 0 ] && collect "${tests[@]}"
+fi
+
+# Random workload, short run: full scope only (milestones, background full verify, CI), after the API tests so the
+# two never share the test database. Seeds in test/workload/seeds.json replay first.
+if [ ${#failed[@]} -eq 0 ] && [ "$scope" = "full" ] && [ -f test/workload/workload.test.ts ] \
+   && [ "${CAP_API:-yes}" = "yes" ] && [ "${CAP_DB:-postgres}" != "none" ]; then
+  echo "▶ random workload, short run ($WORKLOAD_SHORT_STEPS actions; full run: make workload)"
+  phase workload env WORKLOAD=1 WORKLOAD_STEPS="$WORKLOAD_SHORT_STEPS" npx vitest run test/workload/workload.test.ts
+  collect workload
 fi
 
 if [ ${#failed[@]} -eq 0 ] && [ -f docs/SPEC-AUDIT.md ]; then

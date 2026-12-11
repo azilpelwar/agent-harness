@@ -1,5 +1,44 @@
 # Changelog (harness)
 
+## [0.20.0] — 2026-12-11
+The harness checked its output with the same agent, on the same model, that wrote it: the builder wrote the code
+and the tests, the reviewer ran on the builder's model, and nothing covered running the app in production. Tests
+that cannot fail, state bugs only a long random sequence reaches, shared blind spots and data loss in production
+all passed every gate. This release checks the checks, and turns rules a script can verify into checks.
+### Added
+- `make mutation` (`scripts/mutation.sh`, StrykerJS with the vitest runner): mutates the modules that 🔴 story
+  cards write (or `MUTATION_PATHS`), writes `docs/MUTATION.md` (score, unexplained survivors, marked equivalents),
+  fails on any survivor that is neither killed nor marked `// Stryker disable next-line <Mutator>: <reason>`, and
+  refuses blanket or unexplained disables. Each Stryker worker gets its own test database (`app_test_w<n>`).
+  `/release` and on request only (10–40 min).
+- Random-workload invariant test (`harness/templates/workload/`, `make workload`): a seeded random sequence of valid
+  API actions (default 1,000, mixed users, parallel groups), then every check in `load/verify.sql`. Prints the seed;
+  `WORKLOAD_SEED` replays it; failing seeds stay in `test/workload/seeds.json`. Short run (`WORKLOAD_SHORT_STEPS`)
+  in every full-scope `make check`, full run at `/release`. Each slice with a write endpoint adds its actions and
+  invariants (`rule-checks.sh workload-coverage`).
+- Reviewer independence: `scripts/review-model.sh` and `REVIEW_MODEL` (default `other-family`) put the `reviewer`,
+  the `/security-audit` test writer and the `/redteam` attacker on another family in `MODEL_TIERS` than the
+  builder; every review starts with "Built by · Reviewed by · Independence". One family only: said, not failed.
+- `harness/rules/operations.md` and `CAP_DEPLOY` (SPEC.md §1 "Deployment", §16 Backups and Alerts lines):
+  `scripts/backup.sh`, `restore.sh` (empty targets only), `make backup-drill` (restore into a scratch database,
+  compare row counts, run `load/verify.sql`), `scripts/ops-check.sh` (migration lock and statement timeouts,
+  `-- contract: <release tag>` on destructive changes, an old-data test per migration, no `console.*`, a liveness
+  route; at `/release` an alerts answer and `docs/OPERATIONS.md`), `LIVENESS_PATH`, `OPS_MIGRATIONS_FROM`.
+- Lessons loop: `/redteam` and `/release` write, per finding, whether a harness rule or check would have prevented
+  it to `docs/harness/LESSONS.md` (project-owned; proposals only); `scripts/lessons-check.sh` gates `/release`.
+  README "Porting lessons into the template".
+- `scripts/rule-checks.sh` (`make rules`, and phase `rules` in every `make check`): 19 rules as checks, each
+  skipped when its capability is off: applied migrations unchanged, no interpolated SQL, no SQL in routes, no HTTP
+  in repos, one pool, no DB mocks, workload coverage, fetch only in the API client, no raw HTML, no fixed e2e waits,
+  design tokens only, `.env.example` complete, Node majors agree, no pre-release versions, every dependency
+  recorded, model SDKs only in adapters, agent models in `MODEL_TIERS`, small media fixtures, every CR in the
+  CHANGELOG (release). Exceptions need `// rule-ok: <check> <why>`. The prose rules now point at their check.
+- FAILURE-DRILL rows 20–23.
+### Changed
+- `scripts/check.sh` (project-owned: an edited copy gets the new one in `.harness/upgrade/0.20.0/`) runs the rule
+  and ops checks as static phases and the short workload run in full scope. `/scaffold` adds the vitest workload
+  exclusion and per-worker mutation databases, `load/verify.sql`, the Stryker dev dependencies and the
+  `CAP_DEPLOY` pieces; `/slice` adds workload actions per write endpoint.
 ## [0.19.0] — 2026-12-11
 The harness now builds real apps, not timed entries, so result quality comes before build speed. A review of an app
 built with it (Gatehouse) found design gaps the rules did not prevent. The rules offered a locking read-modify-write

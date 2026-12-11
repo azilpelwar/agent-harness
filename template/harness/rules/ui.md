@@ -18,7 +18,8 @@ API-only projects ignore this file. How screens look (tokens, layout, components
 
 ## Structure (inside `web/`)
 - `src/api/client.ts`: one typed `fetch` wrapper. Base path `/api` (proxied to the API in dev and in Docker).
-  Parses the API's error shape into a typed `ApiError`. Attaches the auth token. No other file calls `fetch`.
+  Parses the API's error shape into a typed `ApiError`. Attaches the auth token. No other file calls `fetch`
+  (checked: `rule-checks.sh web-fetch-in-client`).
 - `src/api/types.ts`: request and response types copied exactly from `docs/API.md` (same field names).
 - `src/pages/<Screen>.tsx` one per screen in SCREENS.md; `src/components/ui/` is the design-system kit,
   `src/components/` for other shared pieces;
@@ -39,7 +40,7 @@ API-only projects ignore this file. How screens look (tokens, layout, components
 
 ## Security
 - No secrets in the browser bundle. Only `VITE_*` variables reach the client, and none of them are secret.
-- Render user content as text. No `dangerouslySetInnerHTML`. No building URLs from unescaped input.
+- Render user content as text. No `dangerouslySetInnerHTML` (checked: `rule-checks.sh web-no-raw-html`). No building URLs from unescaped input.
 - Store the auth token in memory (plus `sessionStorage` if a reload must keep the session); log out on 401.
 
 ## Accessibility (checked by axe in e2e)
@@ -60,7 +61,7 @@ API-only projects ignore this file. How screens look (tokens, layout, components
 - Pixel baselines only when SPEC.md asks for them, and golden first (`harness/rules/testing.md`).
 - E2E servers are started fresh by Playwright on `E2E_API_PORT` / `E2E_WEB_PORT`, never reused
   (`scripts/e2e-ports.sh` runs first). Do not leave `npm run dev` running on those ports.
-- Use `getByRole` / `getByLabel` locators; no fixed `waitForTimeout`.
+- Use `getByRole` / `getByLabel` locators; no fixed `waitForTimeout` (checked: `rule-checks.sh web-no-wait-timeout`).
 
 ## Screenshots (for looking at, never for git)
 - Screenshots exist so the human (or you, for the design checklist) can see a screen. Take them only of the screens

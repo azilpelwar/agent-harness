@@ -37,8 +37,9 @@ docs/REDTEAM.md and treat that run as contaminated.
    and data survives. Anything that needs a manual step is a failure.
 2. **Start the attacker.** Write the env you started the app with (short timers, outbound allowlist, receiver
    URL for webhooks) to `.harness/attack-target.md`, then
-   `ATTACK_TARGET_NOTE=.harness/attack-target.md ./scripts/attack-sandbox.sh start <area or all>`. Model: a family
-   in `MODEL_TIERS`, at your tier (`ATTACK_MODEL`; `harness/rules/models.md`). It runs in the background: meanwhile
+   `ATTACK_TARGET_NOTE=.harness/attack-target.md ./scripts/attack-sandbox.sh start <area or all>`. Model:
+   `ATTACK_MODEL=$(./scripts/review-model.sh <your model> | head -1)`, another family than the builder's where
+   `MODEL_TIERS` has one (`harness/rules/models.md` "Reviewer independence"); its second line goes in docs/REDTEAM.md. It runs in the background: meanwhile
    do the steps that need the repo:
    - **Short load.** `make load` with the thresholds from `/load-test`; note p95 and error rate. (Skip while the
      attacker runs its concurrency or limit areas; run it after.)
@@ -91,6 +92,10 @@ docs/REDTEAM.md and treat that run as contaminated.
    docs/DECISIONS.md and list it as an accepted item. Write `docs/REDTEAM.md`: date, attacker model, a table `probe | expected (SPEC line) | before | after`,
    anything you could not fix or chose to accept (with why), skipped probes, and the load numbers. Cite passing
    conformance probes as evidence in docs/SPEC-AUDIT.md, and downgrade any row a probe showed is not delivered.
+5b. **Lessons.** Add a section `## <YYYY-MM-DD> · redteam at <git rev-parse --short HEAD>` to
+   `docs/harness/LESSONS.md`: for every FAIL and RISK, would a harness rule or check have prevented it? Yes: the
+   proposed rule text or check and the harness file it belongs in. No: one line on why. Proposals only: never edit
+   `harness/`, `.claude/`, `AGENTS.md` or `scripts/` yourself. `./scripts/lessons-check.sh` must pass.
 6. Do not commit. Start your reply with the review flag
     (🔴 REVIEW CAREFULLY: the FAIL → fixed list, every accepted or unfixed item, and any expectation where you
     had to interpret the spec), then the summary, then the "Ready to commit" block with suggested message

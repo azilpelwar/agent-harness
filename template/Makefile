@@ -1,7 +1,9 @@
 # Harness Makefile — targets assume the app was created with /scaffold.
 # Ports and the health route live in harness.env; the scripts read it (scripts/harness-env.sh).
 # Per-phase durations of every make check: .harness/timings.log
-.PHONY: eval up down logs db test lint typecheck check e2e visual e2e-docker redteam attack deps load fresh-clone spec-audit auto auto-status
+# Slow checks (make mutation, make workload, make backup-drill) run at /release and when the human asks, never in a
+# step's gate. make check runs the static rule and ops checks, and a short workload run in full scope only.
+.PHONY: mutation workload backup-drill rules eval up down logs db test lint typecheck check e2e visual e2e-docker redteam attack deps load fresh-clone spec-audit auto auto-status
 
 # Local work always uses the same compose files, so `make db` and `make up` never disagree and recreate each other's
 # containers. docker-compose.dev.yml only publishes Postgres on 127.0.0.1:DB_DEV_PORT for tests. A fresh clone
@@ -71,6 +73,19 @@ load:          ## k6 benchmark on an isolated, freshly seeded stack (own compose
 
 eval:          ## LLM products only: run the live eval sets in test/evals/ (never part of make check)
 	@npm run -s eval 2>/dev/null || echo "No eval script: only products with CAP_LLM=yes have evals (harness/rules/llm.md)."
+
+mutation: $(DB_DEP)      ## mutation testing (StrykerJS) on modules of 🔴 story cards; fails on unexplained survivors; /release only (10–40 min)
+	./scripts/mutation.sh
+
+workload: $(DB_DEP)      ## random workload: WORKLOAD_STEPS seeded actions, then load/verify.sql (WORKLOAD_SEED=<n> replays); /release
+	@if [ ! -f test/workload/workload.test.ts ]; then echo "No test/workload/ (needs CAP_API=yes and CAP_DB=postgres; /scaffold adds it)."; \
+	else WORKLOAD=1 npx vitest run test/workload/workload.test.ts; fi
+
+backup-drill: $(DB_DEP)  ## CAP_DEPLOY=yes: back up the test database, restore into a scratch one, compare counts, run load/verify.sql
+	./scripts/backup-drill.sh
+
+rules:         ## the rule checks alone (also inside make check); --list in scripts/rule-checks.sh names them
+	./scripts/rule-checks.sh
 
 spec-audit:    ## spec vs delivered: coverage of every spec id, status per requirement, gaps (RELEASE=1: fail on unaccepted gaps)
 	./scripts/spec-audit.sh $(if $(RELEASE),--release)

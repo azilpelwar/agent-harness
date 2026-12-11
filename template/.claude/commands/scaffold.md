@@ -41,6 +41,13 @@ Write all code now; do not copy from elsewhere (except the design-system files f
   `test/helpers/`, the provider webhook route, and the provider's env var names in `.env.example`.
 - `UI_DESIGN=custom`: apply SPEC.md §7b to `web/src/styles/tokens.css` and `tailwind.preset.cjs` only
   (`harness/rules/design-system.md` "Custom design").
+- `CAP_DEPLOY=yes` (`harness/rules/operations.md`): `migrations/001_init.sql` starts with `SET LOCAL lock_timeout = '5s';`
+  and `SET LOCAL statement_timeout = '60s';`; `GET <LIVENESS_PATH>` (no database call) beside the readiness route
+  `HEALTH_PATH`, which answers 503 with the error shape when `SELECT 1` fails; `test/health.test.ts` covers both,
+  including readiness against an unreachable database; Fastify `requestIdHeader` / `genReqId` with the id echoed in
+  a response header; `test/helpers/migrate.ts` (`migrateTo(client, '<file>.sql')` applies migrations up to and
+  including that file, for old-data tests); and `docs/OPERATIONS.md` with the sections Backups, Migrations, Logs,
+  Health, Alerts (from SPEC.md §16; a missing alerts answer goes to the open questions).
 - `CAP_UI=yes`: the Web UI section below (`docs/SCREENS.md` exists exactly when it is yes).
 
 ## Create
@@ -51,7 +58,10 @@ Write all code now; do not copy from elsewhere (except the design-system files f
    not part of the API build), Prettier config plus a `.prettierignore` (dist, coverage, `.harness/`, `harness/`,
    `.claude/`, `docs/`, `*.md`, lockfiles, `web/` if it gets its own Prettier), `vitest.config.ts`
    (globalSetup runs migrations on `app_test`, `fileParallelism: false`; `DATABASE_URL` defaults to
-   `TEST_DATABASE_URL` or `postgres://app:app@localhost:<DB_DEV_PORT>/app_test`).
+   `TEST_DATABASE_URL` or `postgres://app:app@localhost:<DB_DEV_PORT>/app_test`). Two more lines in it:
+   `exclude` adds `test/workload/**` unless `process.env.WORKLOAD === '1'` (the random workload runs only through
+   `make workload` and full-scope checks), and when `STRYKER_MUTATOR_WORKER` is set (mutation testing) the test
+   database is `app_test_w<that number>`, which globalSetup creates if missing and migrates.
 3. `src/config.ts` — zod-parsed env with defaults: `PORT=3000`, `DATABASE_URL=postgres://app:app@db:5432/app`,
    `JWT_SECRET=dev-only-change-me`, `DB_POOL_MAX=20`, `LOG_LEVEL=info`, `RATE_LIMIT_MAX=300` (per minute: per IP
    for anonymous requests, per user for authenticated ones), `RATE_LIMIT_AUTH_MAX=10` (per minute per IP on auth
@@ -91,6 +101,11 @@ Write all code now; do not copy from elsewhere (except the design-system files f
     No UI: delete the `e2e` and `visual` jobs from `ci.yml` (they need `docker-compose.e2e.yml`).
     Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
     with a message when its secrets are not set, so a fresh fork stays green.
+11c. `CAP_API=yes` and `CAP_DB=postgres`: `load/verify.sql` with only its header comment (one `\echo == <name>`
+    line before each query; each query returns only violating rows; slices add them), and dev dependencies
+    `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` (rows added to the Versions table first, looked
+    up now) for `make mutation`. The random workload itself (`test/workload/`) arrives with the first slice that
+    adds a write endpoint (`/slice` step 2).
 
 ## Web UI — only if `CAP_UI=yes` (`docs/SCREENS.md` exists)
 If `docs/SCREENS.md` does not exist, skip this section entirely: the project is API-only.

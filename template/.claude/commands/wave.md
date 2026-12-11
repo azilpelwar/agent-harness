@@ -44,7 +44,7 @@ items than the cap, run it in batches of `MAX_PARALLEL`.
    error codes, locking, ownership, test snapshot diff). For screens, also the `/ui-slice` step 6 design checklist.
    Fix gaps yourself or re-run that item's task.
 5. **Checks and review together.** In ONE message, start `make check` for the whole wave and launch one `reviewer`
-   subagent per item (up to `MAX_PARALLEL`), each scoped to that item's files, with `.harness/shared-findings.md`
+   subagent per item (on the family `./scripts/review-model.sh` prints) (up to `MAX_PARALLEL`), each scoped to that item's files, with `.harness/shared-findings.md`
    (if it exists) as "already known, report only if it regressed". Then:
    - **Merge findings first.** Same root cause in several items = one finding. A finding in a shared file or
      shared component (anything outside a single item's file list) is fixed once, by you, with one regression

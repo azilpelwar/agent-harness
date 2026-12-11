@@ -50,7 +50,7 @@ checksum of what it installed. That is how an upgrade tells your edits from upst
 | `unchanged` | already identical to this version | nothing |
 | `updated` | untouched since the last install, changed upstream | replaces it |
 | `modified` | you edited it | keeps yours; `--force` replaces it |
-| `project-owned` | profile file you edited (`AGENTS.md`, `harness.env`, `Makefile`, `scripts/check.sh`, `.claude/settings.json`, `/scaffold`, `.gitignore`, `docs/harness/INTERVENTIONS.md`, plus any path or glob listed in `.harness-keep`) | always keeps yours, even with `--force` |
+| `project-owned` | profile file you edited (`AGENTS.md`, `harness.env`, `Makefile`, `scripts/check.sh`, `.claude/settings.json`, `/scaffold`, `.gitignore`, `docs/harness/INTERVENTIONS.md`, `docs/harness/LESSONS.md`, plus any path or glob listed in `.harness-keep`) | always keeps yours, even with `--force` |
 | `obsolete` | installed by the previous version, dropped by this one | reports it; never deletes it |
 
 When a kept file also changed upstream, the new copy goes to `.harness/upgrade/<version>/<path>` (gitignored) for
@@ -58,6 +58,15 @@ you to merge, e.g. `diff -u AGENTS.md .harness/upgrade/<version>/AGENTS.md`. Del
 the checklist in `harness/rules/cleanup.md`. A project installed before manifests existed has no record of what was
 pristine, so every file that differs is reported as `modified` and kept. Any file that cannot be written is listed
 with the OS error and the installer exits 2; it never hides a failed copy. Installer tests: `./tests/install-test.sh`.
+
+### Porting lessons into the template
+
+`/redteam` and `/release` end by asking, for each finding, whether a harness rule or check would have prevented it,
+and write the answers to the project's `docs/harness/LESSONS.md`. The project never edits its own `harness/` to
+apply them. To port one: read the row, make the change here in `template/` (prefer a check in `scripts/` over a
+prose rule), add a test or a run that shows it fails on the original finding, bump the version with a CHANGELOG
+entry that names the lesson, and mark the row `[ported <version>]` (or `[declined: <why>]`) in the project. The next
+`install.sh` upgrade brings it to every project.
 
 ## Writing the spec, and how it shapes the build
 
@@ -200,6 +209,14 @@ slice updates its rows honestly, `make check` fails if a spec id has no row, `/s
 the running app on real data, and `/release` (`make spec-audit RELEASE=1`) fails while any gap is neither
 delivered nor accepted by you (`accepted: <ref>` in the row). Every reply puts "Not delivered" right after the
 review flag, so gaps never live only in a build note.
+
+**Checks on the checks.** The same agent writes the code and the tests, so the harness also checks the tests:
+`make mutation` (StrykerJS on the modules of 🔴 steps; every surviving mutant is killed or explained), a seeded
+random workload that runs `load/verify.sql` after 1,000 mixed and parallel actions, a reviewer and security test
+writer on another model family than the builder (`REVIEW_MODEL`), and 19 rules turned into `scripts/rule-checks.sh`
+inside `make check`. The slow ones run at `/release` and on request. Apps that will be deployed (`CAP_DEPLOY=yes`)
+also get `harness/rules/operations.md`: a restore drill, migration timeouts and expand/contract, structured logs,
+liveness and readiness, and alerts the spec must name.
 
 **Your own tests.** Put a few tests in `test/human/` for the rules that are easy to get wrong. The agent can't edit
 that folder (`settings.json` denies it), and `make check` fails on `.only` / `.skip`, so it can't grade its own homework.

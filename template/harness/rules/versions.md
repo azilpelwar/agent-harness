@@ -42,6 +42,8 @@ No network: say so in the reply, use the AGENTS.md numbers, and mark each row `u
 | PostgreSQL | 18 | stable | hub.docker.com/_/postgres | 2026-12-07 |
 | fastify | 5.x | latest | `npm view fastify version` | 2026-12-07 |
 
-(Example values only.) Pin the runtime majors where the build reads them: `.nvmrc` (CI uses `node-version-file`),
+(Example values only.) `rule-checks.sh` enforces three parts of this file in `make check`: `node-pinned` (.nvmrc,
+`engines.node` and Dockerfile majors agree), `no-prerelease`, and `deps-recorded` (every direct dependency has a
+Versions row or a DECISIONS.md reason). Pin the runtime majors where the build reads them: `.nvmrc` (CI uses `node-version-file`),
 `engines` in `package.json`, and the `FROM` / `image:` tags in Dockerfiles and compose files. Packages get `^` ranges
 on the chosen major. Any row that is not the newest stable or LTS gets one line saying why (peer, harness file, spec).
