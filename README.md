@@ -162,7 +162,7 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 
 | Command | Output |
 |---|---|
-| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices + test lists + Parallel plan (waves of independent items, max `MAX_PARALLEL`), `docs/DECISIONS.md`, `docs/SPEC-AUDIT.md` inventory |
+| `/spec-to-plan` | `docs/API.md` contract, data model, `docs/PLAN.md` slices in risk-first order (auth, then the core path hardest under concurrency) + test lists + Parallel plan (waves of independent items, max `MAX_PARALLEL`), `docs/DECISIONS.md` with every ambiguity as an open question for you, `docs/SPEC-AUDIT.md` inventory |
 | `/scaffold` | Fastify + Postgres skeleton, auto-migrations, `/health`, Docker Compose, test setup. Written live, not copied |
 | `/slice <name>` | One slice, tests first: migration and tests, then module code, in parallel subagents with disjoint files; the main agent runs every test and DB step and gates each subagent's diff (spec lines, test snapshot, locking, shared helpers) before the `reviewer` subagent; ends in "Ready to commit" |
 | `/wave <n>` | Every slice or screen in one wave of the plan's Parallel plan at once: one subagent per item, at most `MAX_PARALLEL` (default 5), shared files and migration numbers handled by the main agent first, then the same per-item gate and review as `/slice` |
@@ -170,12 +170,12 @@ attacker review is `/security-audit` (built-in `/security-review`). Check `/help
 | `/ui-slice <screen>` | UI projects only: one screen, component + Playwright e2e + axe tests first, a local screenshot of that screen for the design checklist (never committed), ready to commit |
 | `/edge-cases` | Boundary, state and contract tests that clients and integration suites tend to hit |
 | `/security-audit` | Attacker-style tests written by a fresh-context subagent (not the builder): ID tampering, mass assignment, injection, auth, feature-specific attacks (SSRF, CSV formulas, upload magic bytes, log leaks) and functional abuse (`harness/rules/abuse.md`) |
-| `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/` |
+| `/load-test` | k6 on an isolated, freshly seeded stack (`make load`), contention scenario, invariant SQL that must return no rows, results in `load/results/`; at release, a capacity ladder at 1x/2x/4x/8x of the spec's expected peak (`make load LADDER=1`) that fails under 2x headroom |
 | `/redteam [focus]` | Black-box attack on the running app, written by an isolated attacker session that sees only the spec and the app (`scripts/attack-sandbox.sh`, `make attack`): spec-conformance probes from SPEC.md lines, auth/IDOR/injection, parallel bursts and idempotency replays, TTL edges, CR regressions, abuse (LLM cost and scope, scraping, farming, quotas), fresh boot, short load. Writes `redteam/` + `docs/REDTEAM.md`; `make redteam` reruns it |
 | `/spec-audit` | Every spec requirement checked against the running app on real data: `delivered` with evidence, or `fixture-only` / `partial` / `worked-around` / `missing` / `deferred`. Reply opens with "Not delivered"; README known limitations list the same gaps |
 | `/deps [package]` | Dependabot PRs, alerts and `npm audit`: security fixes and safe minors in one change behind a full check, majors as story cards, high or critical alerts never ignored without you |
 | `/docs` | README, API reference synced to code, architecture + ER diagrams |
-| `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + docs + asks whether you stepped in manually and stays unfinished until you answer (`scripts/interventions-check.sh`) |
+| `/release` | Spec audit gate + open CR items + checks + exact fresh-clone health proof + secret scan + red team + capacity ladder + docs + asks whether you stepped in manually and stays unfinished until you answer (`scripts/interventions-check.sh`) |
 | `/intervention` | Logs a manual step-in for later harness improvement |
 | `/autopilot [preflight\|status\|step <id>]` | Auto mode: preflight checklist, then the whole workflow above with an orchestrator standing in for you (see "Two modes") |
 

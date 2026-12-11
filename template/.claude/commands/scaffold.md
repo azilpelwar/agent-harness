@@ -53,11 +53,16 @@ Write all code now; do not copy from elsewhere (except the design-system files f
    (globalSetup runs migrations on `app_test`, `fileParallelism: false`; `DATABASE_URL` defaults to
    `TEST_DATABASE_URL` or `postgres://app:app@localhost:<DB_DEV_PORT>/app_test`).
 3. `src/config.ts` — zod-parsed env with defaults: `PORT=3000`, `DATABASE_URL=postgres://app:app@db:5432/app`,
-   `JWT_SECRET=dev-only-change-me`, `DB_POOL_MAX=20`, `LOG_LEVEL=info`, `RATE_LIMIT_MAX=300`. Later slices add one
-   env var per timer the spec defines (hold TTLs, retry backoff, sweep intervals; `harness/rules/correctness.md`).
+   `JWT_SECRET=dev-only-change-me`, `DB_POOL_MAX=20`, `LOG_LEVEL=info`, `RATE_LIMIT_MAX=300` (per minute: per IP
+   for anonymous requests, per user for authenticated ones), `RATE_LIMIT_AUTH_MAX=10` (per minute per IP on auth
+   routes), `TRUST_PROXY=false`. Later slices add one env var per timer the spec defines (hold TTLs, retry backoff,
+   sweep intervals; `harness/rules/correctness.md`) and per cap (`harness/rules/abuse.md`).
 4. `src/db/pool.ts` (Pool + `withTransaction`, statement_timeout 5s), `src/db/migrate.ts`
    (creates `schema_migrations`, takes `pg_advisory_lock`, applies `migrations/*.sql` in order, each in a transaction).
-5. `src/app.ts` `buildApp()`: zod type provider, helmet, cors, rate-limit, request-id, pino with `redact`
+5. `src/app.ts` `buildApp()`: Fastify `trustProxy` from `TRUST_PROXY` (off: the socket address is the client IP),
+   zod type provider, helmet, cors, rate-limit (global, `max: RATE_LIMIT_MAX`, a `keyGenerator` that returns
+   `user:<id>` for a request with a valid token and `ip:<request.ip>` otherwise; auth routes get
+   `RATE_LIMIT_AUTH_MAX` per IP; `harness/rules/security.md` "Abuse"), request-id, pino with `redact`
    for authorization/password fields, global error handler (shape from api-contract rule), 404 handler, `GET <HEALTH_PATH>`
    that runs `SELECT 1` and returns exactly `HEALTH_BODY` with `application/json` (`make fresh-clone` checks it byte for byte).
 6. `src/server.ts`: run migrations → build app → listen on `0.0.0.0:PORT`; SIGTERM/SIGINT → close app, end pool.
@@ -73,7 +78,11 @@ Write all code now; do not copy from elsewhere (except the design-system files f
    - `docker-compose.dev.yml` (local tests only): publishes `db` on `127.0.0.1:<DB_DEV_PORT>:5432`. The Makefile
      always uses both files for local work; a fresh clone uses `docker-compose.yml` alone.
 10. `.dockerignore` (node_modules, dist, .git, .harness), `.env.example` documenting every variable.
-11. `test/health.test.ts` + `test/helpers/` (app factory, db reset).
+11. `test/health.test.ts` + `test/helpers/` (app factory, db reset, a way to build the app with overridden config).
+    `test/rate-limit.test.ts` (with a low `RATE_LIMIT_MAX` in the test app): anonymous requests get 429 after the
+    limit; with `TRUST_PROXY=false`, requests with different `X-Forwarded-For` values share one bucket; with it
+    on, they get separate buckets. Auth slices add the per-user and auth-route cases. `./scripts/limits-check.sh`
+    passes (it is part of `make check`).
 11a. Pin the Node.js major from the Versions table in `.nvmrc` (CI reads it) and in `engines.node` in
     `package.json` (`>=<major>`). `@types/node` uses the same major. Install every package at the version its
     Versions row says; a package missing from the table gets a row first (`harness/rules/versions.md`).

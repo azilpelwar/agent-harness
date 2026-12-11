@@ -22,3 +22,6 @@ jobs:
       - run: ./tests/install-test.sh
         env:
           TEST_BASH: ${{ matrix.bash }}
+      - run: ${{ matrix.bash }} ./tests/limits-check-test.sh
+        env:
+          TEST_BASH: ${{ matrix.bash }}

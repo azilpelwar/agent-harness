@@ -10,10 +10,25 @@ Load tests send many requests at once. Code that works one-at-a-time can corrupt
 
 ## Race conditions (read-modify-write)
 Bad: `SELECT balance` → compute in JS → `UPDATE balance = <new>` — two requests overwrite each other.
-Good, pick one:
-- Atomic: `UPDATE accounts SET balance = balance - $1 WHERE id = $2 AND balance >= $1 RETURNING *` (0 rows → 422).
-- Locked: inside `withTransaction`: `SELECT ... FOR UPDATE`, check, then `UPDATE`.
+- **Counters with a limit (stock, seats, balance, quota) use the atomic conditional UPDATE. It is the default, not
+  one option of two:** `UPDATE accounts SET balance = balance - $1 WHERE id = $2 AND balance >= $1 RETURNING *`
+  (0 rows → 422). The check and the write are one statement, so the row is locked only for that statement.
+- `SELECT ... FOR UPDATE` inside `withTransaction` only when the decision needs more than one row or a rule one
+  `WHERE` can't express. Log why in docs/DECISIONS.md.
 - When locking multiple rows (e.g. transfers), lock in a consistent order (sort ids) to avoid deadlocks.
+
+## Lock hold time (hot rows)
+Every request for the same event, product or account queues on the same row. Throughput on that row is
+1 / (time the lock is held), so the work done while holding it decides the capacity of the whole feature.
+- **Fast path first.** Try the atomic UPDATE. Slow or rare work (expiring stale holds, applying promotions,
+  cleanup, recounts) runs only when the fast path fails (0 rows), then the fast path is retried once. Never on
+  every request.
+- **Count the statements** executed between taking a contended row's lock and commit (the UPDATE that takes it
+  counts as one). More than three needs a docs/DECISIONS.md entry saying why. No network calls, model calls,
+  password hashing or file I/O while the lock is held: do them before the transaction or after commit (outbox).
+- Test: wrap the transaction's `client.query` in a counter in the concurrency test and assert the count on the
+  fast path (`expect(statementsWhileLocked).toBeLessThanOrEqual(3)`), plus a test that the slow path runs only when
+  the fast path finds nothing.
 
 ## Transactions
 - Any operation that writes more than one row/table uses `withTransaction(async (client) => ...)`.
@@ -35,7 +50,8 @@ Good, pick one:
   var with the spec's value as default, read through `src/config.ts`. Tests use an injectable clock; `/redteam` and
   e2e runs start the app with short values (e.g. a 5 s hold) so expiry and retries can be observed black-box.
 - Background sweepers can be disabled by env for deterministic tests, and the request path never relies on the
-  sweeper having run (check expiry in the same statement that acts on the row).
+  sweeper having run (check expiry in the same statement that acts on the row). Expiring stale rows on the request
+  path happens only when the fast path fails ("Lock hold time").
 
 ## Pool and server
 - One `pg.Pool`, `max` from env (default 20). Statement timeout (e.g. 5s) to stop runaway queries.

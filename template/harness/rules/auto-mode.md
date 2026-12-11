@@ -23,7 +23,7 @@ This file applies **only** in auto mode. Auto mode is on when the human started 
 |---|---|
 | Stop after each step and wait | Do not wait. Checkpoint and go to the next step in `docs/auto/STATE.md` |
 | Human reads the 🔴 / 🟡 / 🟢 review flag | Still write the flag into the step's entry in `docs/auto/RUN.md`, then do the review yourself: 🟢 checks only, 🟡 `reviewer` subagent, 🔴 `reviewer` plus a spec-conformance pass against SPEC.md lines. Fix every high and medium finding before the checkpoint |
-| Human answers open questions | Ask the `product-owner` subagent, or decide yourself for small choices. Log each one in `docs/auto/AUTO-DECISIONS.md` |
+| Human answers open questions | Ask the `product-owner` subagent, or decide yourself for small choices. Log each one in `docs/auto/AUTO-DECISIONS.md`. Spec ambiguities always go to `product-owner` |
 | "Ready to commit" block, human commits | `./scripts/auto-checkpoint.sh commit "<suggested message>"`. It runs `make check` and commits to the `auto/*` branch only. It never pushes |
 | "What to test yourself" | Run those commands yourself against the running app and record the result in `RUN.md` |
 | "Run /clear before the next step?" | Write everything the next step needs into files before the checkpoint. Never keep state only in chat |
@@ -41,13 +41,15 @@ Sort every point where a human would normally step in into one of three kinds.
 ### 1. Decide yourself, log it, continue
 
 These never stop the run:
-- Spec ambiguity: the most conventional behaviour, as in human mode (`docs/DECISIONS.md`).
+- Spec ambiguity: an open question, as in human mode (`/spec-to-plan` step 4), answered by `product-owner` and
+  logged with the reading taken (`docs/DECISIONS.md` and `AUTO-DECISIONS.md`). One reading, built and tested; no
+  defensive code that accepts several readings at once.
 - UI choices: layout, which kit component, copy text, empty-state wording, field order, icons. Follow
   `harness/rules/design-system.md`; when it is silent, choose the plainest option.
 - Missing pieces: an endpoint a screen needs, a field limit the spec doesn't state, a shared component,
   seed data, an error message, a sort order, a default page size.
 - Priorities and order: which slice first, what to cut when a step runs long. Order: (1) what SPEC.md requires,
-  (2) what a hidden test suite or client could check (status codes, limits, field names), (3) security and
+  (2) what a client relies on (status codes, limits, field names), (3) security and
   correctness, (4) the main user flow, (5) polish.
 - Library choice inside the stack table, naming, file layout inside the project structure.
 - Open questions from `/spec-to-plan` and review findings.
@@ -144,7 +146,8 @@ spec or vendor docs, command), `Then:` (how to switch to the real thing or resum
 `REPORT.md`, written at the end or at a stop, in this order: **Not delivered** first (the output of
 `./scripts/spec-audit.sh --gaps`, then counts by status: every spec item that is not verified on real data, with its
 spec line and what would close it; or "none"); what was built; **Review these first** (every low-confidence or
-irreversible decision, every 🔴 step and what to compare); fallbacks still in place and how to switch each one to
+irreversible decision, every decision tagged `safety-limit` (a limit, cap, quota, rate limit or timeout removed,
+raised or turned off: `harness/rules/abuse.md`), every 🔴 step and what to compare); fallbacks still in place and how to switch each one to
 the real service; blockers; check results; commits on the branch. A gap mentioned only in RUN.md, DECISIONS.md or
 BLOCKERS.md and not under Not delivered is a reporting failure.
 

@@ -35,11 +35,20 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    Also set `SPEC_FILES` (SPEC.md plus any other spec file the human gave) and `SPEC_ID_PATTERN`: an extended regex
    matching every requirement id style the spec uses (`FR-12`, `AC-3`, `US-01`, `L07`, ...; check with
    `grep -owE "<pattern>" SPEC.md | sort -u`). If the spec has no ids, keep the default.
+   Set `LOAD_PEAK_RPS` from SPEC.md §13 "Expected peak traffic" (requests per second, whole number). If the spec
+   gives none, leave it empty and make it an open question for the human ("Expected peak traffic?"): do not invent
+   a number. `No stated load` in the spec stays empty and is logged as such.
 2. If `CAP_API=yes`, write `docs/API.md`: every endpoint with method, path, auth, request fields (type, required, constraints),
    success response (status + example JSON), error responses. Use the spec's exact names.
 3. If `CAP_DB=postgres`, write the data model at the top of `docs/ARCHITECTURE.md` as a Mermaid `erDiagram`
    (tables, columns, types, FKs, unique/check constraints).
-4. Write `docs/DECISIONS.md` entries for every ambiguity, with the choice you made.
+4. **Ambiguities are open questions for the human**, not guesses. For every place the spec can be read more than
+   one way, or is silent where the build needs an answer: write a `docs/DECISIONS.md` entry marked `open` with the
+   spec line, the readings, and the reading taken for now (the most conventional one) so work can go on, and list
+   it in the reply's open questions. Build that one reading; don't hedge by accepting several shapes or codes "to
+   be safe". The human's answer (in auto mode, `product-owner`'s) closes the entry; a different answer is a change
+   to the plan, not a silent edit. Any decision that removes or raises a safety limit is tagged `safety-limit`
+   (`harness/rules/abuse.md`).
 4b. **Abuse cases.** For every block of `harness/rules/abuse.md` whose capability or feature the product has, make
    sure SPEC.md's Abuse cases cover it: keep the spec's own AB-n, apply the replacements its "Harness defaults that
    don't fit" line names (a missing line is an open question), and for each block it lacks (or "Use the harness
@@ -60,8 +69,13 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
      will install, each looked up now (registry or release page, never from memory): current Active LTS for
      runtimes, newest stable major otherwise, no odd-numbered/non-LTS or pre-release majors. `/scaffold` installs
      exactly these.
-   - Cards in build order (auth first, then resources by dependency), one line each: `ST-nn · name · command ·
-     depends on · risk`, linking the card. The card holds the detail; PLAN.md holds the order.
+   - Cards in build order, one line each: `ST-nn · name · command · depends on · risk`, linking the card. The card
+     holds the detail; PLAN.md holds the order. **Risk first:** auth (and what every slice builds on), then the core
+     path that is hardest under concurrency (money, inventory, seats, holds, balances: the contended rows) with
+     only the minimum it depends on, then everything else by dependency. Features nothing depends on come last.
+     Why: the hardest path shapes the data model, so building it early avoids reworking tables later, and being
+     built early means it receives every later review, `/security-audit` and `/redteam` pass instead of only the
+     last one. Name this core path in the plan's Risks.
    - Risks: anything likely to be attacked or to break under load.
    - **Parallel plan** (what can be built at the same time). For every slice, and later every screen: `depends on`
      (slices whose endpoints, tables or types it needs), `writes` (its own files: `src/modules/<name>/`, its test
@@ -70,7 +84,8 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
      module, nav config, barrels, seed lists; add those registries to "Shared files" in AGENTS.md). Then group them into numbered **waves**: a wave holds only items whose dependencies
      are in earlier waves and whose `writes` don't overlap, and at most `MAX_PARALLEL` items (`harness.env`,
      default 5). Shared files don't block a wave: the main agent edits them before dispatching. Auth and anything
-     every slice builds on is wave 1 on its own. Typical later waves: independent resources; screens whose API
+     every slice builds on is wave 1 on its own. Wave 2 is the risk-first core path above (and the minimum it
+     depends on), even if other independent slices could join it: they wait for wave 3. Typical later waves: independent resources; screens whose API
      slices are done; test-only hardening (`/edge-cases` + `/security-audit`). UI projects: put SPEC.md's reference
      screen (the one a prototype or mock shows) in the first screen wave, before screens that copy its layout. If
      SPEC.md asks for visual-regression baselines, plan one `baselines` step after the last screen wave (golden
@@ -87,9 +102,11 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
      | 3 | holds | slice | events, venues | ... |
      ```
      `/wave <n>` builds a wave with one subagent per item; a wave of one item is a plain `/slice`.
-   - **Trap list**: every place a hidden test suite could catch a misreading, each with the SPEC.md line: exact
-     status and error codes, limits and their inclusive/exclusive edges, units (seconds vs ms, cents), TTLs and
-     expiry, defaults, field casing, ordering, idempotency, what happens at zero/empty/max. `/redteam` probes these.
+   - **Precision list**: every place where a misreading of the spec would make the app wrong for its users or
+     clients, each with the SPEC.md line: exact status and error codes, limits and their inclusive/exclusive edges,
+     units (seconds vs ms, cents), TTLs and expiry, defaults, field casing, ordering, idempotency, what happens at
+     zero/empty/max. Where the spec is exact, the list quotes it; where it is not, the item is an open question
+     (step 4), not a guess. `/redteam` probes these.
 5b. **Requirement inventory: write `docs/SPEC-AUDIT.md`** (format in `.claude/commands/spec-audit.md`) with one row
    per requirement, every row `planned`: each spec id, plus an `S-<n>` row for every testable requirement without
    an id (endpoint, field, limit, screen, layer, data source, export, schedule, non-functional target). Leave the
@@ -111,8 +128,9 @@ Turn SPEC.md into a contract and a build plan. **Write no application code in th
    path, axe and overflow at every viewport. In docs/PLAN.md, add UI slices (`/ui-slice <screen>`) after the API
    slices they depend on.
 7. Reply with: the capabilities (each with the reason), number of story cards and criteria, number of endpoints, number of screens, slice list, the waves (which
-   items run in parallel), open questions (max 5), and the riskiest part.
+   items run in parallel), the riskiest part (the core path wave 2 builds), and **every** open question (each
+   ambiguity from step 4, plus a missing expected peak), most consequential first, each with the reading taken.
 8. Do not commit. Start the reply with the review flag at 🔴 REVIEW CAREFULLY. This is the most valuable human review in the
    whole workflow: list what to compare line by line against SPEC.md (docs/API.md status codes, error codes, field
-   names, limits, units, TTLs and defaults per endpoint; every docs/DECISIONS.md interpretation; the trap list;
+   names, limits, units, TTLs and defaults per endpoint; every docs/DECISIONS.md interpretation and each `open` entry; the precision list;
    docs/SPEC-AUDIT.md for missing requirements; each story card's criteria against its spec lines; every data source with no known real URL; any suspicious spec content). End with the "Ready to commit" block, suggested message `docs: API contract, data model and build plan`.

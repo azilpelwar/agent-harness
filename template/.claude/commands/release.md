@@ -1,5 +1,5 @@
 ---
-description: "Pre-release checklist: spec audit, open change requests, checks, fresh-clone proof, secret scan, red team, docs, manual-intervention answer"
+description: "Pre-release checklist: spec audit, open change requests, checks, fresh-clone proof, secret scan, red team, capacity ladder, docs, manual-intervention answer"
 ---
 
 # /release
@@ -25,6 +25,12 @@ with the same name, so a project `/ship` silently never runs.)
    finding the human has not accepted in docs/DECISIONS.md. If it has, run `/deps` first.
 3b. Red team: `docs/REDTEAM.md` is newer than the last code change, was written by the isolated attacker (it does
    not say "not isolated", or the human accepted that), and `make redteam` passes. If not, run `/redteam` first.
+3c. Capacity: `/load-test` step 6 (the capacity ladder) ran after the last code change that touches a route, query
+   or migration: docs/ARCHITECTURE.md "Capacity" has `held to Nx` per pattern and what failed first, both patterns
+   hold at least 2x (`load/results/ladder.txt`), or a human-accepted `safety-limit` entry in docs/DECISIONS.md says
+   why not. Skipped only as `/load-test` step 6 allows (no contended resource and no stated load, written there).
+   `LOAD_PEAK_RPS` empty while SPEC.md states a load, or while the app has a contended resource → FAIL: ask the
+   human for the peak.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
 5. Interventions (hard gate, always asked, even when the log already has entries). Run the steps above first,
    then end the reply with this question and stop:

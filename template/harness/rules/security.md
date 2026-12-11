@@ -48,7 +48,19 @@ alwaysApply: false
 - Reject negative/zero amounts where they make no sense. Validate UUID format on path params (400, not 500).
 
 ## Abuse
-- `@fastify/rate-limit`: global limit + stricter on `/auth/*` (e.g. 10/min per IP).
+- `@fastify/rate-limit` on every route, with real limits in the shipped defaults:
+  - **Anonymous routes: per client IP** (`RATE_LIMIT_MAX`, default 300/min).
+  - **Authenticated routes: per user** (the `keyGenerator` uses the verified JWT's user id, falling back to the IP
+    when there is no valid token), so users behind one office NAT don't share a bucket and one user can't spread
+    over many IPs.
+  - **Auth routes stricter**, per IP (`RATE_LIMIT_AUTH_MAX`, e.g. 10/min on `/auth/*`).
+- **Client IP.** Proxy trust is an env var, `TRUST_PROXY`, **off by default** (Fastify `trustProxy`). Off: the IP is
+  the socket address and `X-Forwarded-For` is ignored, so a client can't pick its own rate-limit bucket. On (only
+  behind a proxy you run): the proxy's address or hop count, never `true` for any source. Tests: with it off, two
+  requests with different `X-Forwarded-For` share one bucket; with it on, they get separate buckets.
+- Limits are raised only in `load/docker-compose.bench.yml` for load runs, never in `src/config.ts`,
+  `.env.example` or `docker-compose.yml`. `scripts/limits-check.sh` (part of `make check`) fails when a shipped
+  default is effectively off (0, negative, `false`/`off`/`unlimited`, or absurdly high) or `TRUST_PROXY` defaults on.
 - `@fastify/helmet` on. CORS restricted to what the spec needs.
 - Valid-but-harmful use (cost abuse of model calls, scraping, account farming, quotas, spam relays) is covered per
   capability in `harness/rules/abuse.md`.
