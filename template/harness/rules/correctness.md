@@ -54,9 +54,15 @@ Every request for the same event, product or account queues on the same row. Thr
   path happens only when the fast path fails ("Lock hold time").
 
 ## Pool and server
-- One `pg.Pool`, `max` from env (default 20). Statement timeout (e.g. 5s) to stop runaway queries.
+- One `pg.Pool` (checked: `rule-checks.sh one-pool`), `max` from env (default 20). Statement timeout (e.g. 5s) to stop runaway queries.
 - Graceful shutdown: on SIGTERM close Fastify, then the pool.
 - No in-memory state for anything shared (counters, sessions, caches) — it breaks with concurrency and restarts.
+
+## Invariants (`load/verify.sql`)
+- Every rule that must always hold for stored data (no oversell, no negative balance, totals equal their parts,
+  at most one active hold per seat, counters equal a recount) is a query in `load/verify.sql` that returns only the
+  rows breaking it. The slice that adds the write adds the query. The random workload (`harness/rules/testing.md`),
+  `make load`, `/redteam` and the restore drill (`harness/rules/operations.md`) all run it.
 
 ## Tests
 - For every write that changes a shared value, add a concurrency test: fire 20–50 parallel requests with

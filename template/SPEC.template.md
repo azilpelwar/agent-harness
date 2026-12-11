@@ -36,6 +36,7 @@ rules and checks on or off. Answer every line.
 | Realtime | none / push / media | `push` = live updates pushed to clients (websocket, SSE); `media` = live audio or video sessions through a media server, usually with a server-side agent (§9b) |
 | Metering | none / global / per-user | paid outside calls (model, speech, media minutes, APIs) counted against a cost cap: one cap for the product, or per user as well (§8c) |
 | Integrations | none / list | outside services: payments, email, maps, storage, data feeds (§11) |
+| Deployment | no / yes | `yes` when §16 names a host people will use (not "Local only"): backups, migrations on live data, logs, health and alerts (`harness/rules/operations.md`) |
 | UI design | default / custom | `default` = the harness design system as is; `custom` = §7b overrides its tokens (UI = yes only) |
 
 ## 2. Summary
@@ -240,6 +241,11 @@ index), one row each:
 
 Deployment, if any: where (host), who deploys (always a person: the agent prepares config and docs only), the
 public URL (HTTPS), and the env vars per environment. Write "Local only" if there is no deployment.
+If deployed, also:
+- **Backups:** how often, kept where, for how long, and the longest acceptable data loss (e.g. "daily, 14 days, lose
+  at most 24 h").
+- **Alerts:** where errors and downtime are reported (error tracker, uptime check, email) and who receives them.
+  Leave it empty only on purpose: the harness lists it as an open question.
 
 ## 17. Open questions
 

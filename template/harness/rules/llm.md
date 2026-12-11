@@ -10,7 +10,8 @@ and the model's quality is measured separately.
 
 ## Structure
 - One adapter interface per use (`summarise(text): Promise<Summary>`, `classify(...)`), in `src/llm/` (or
-  `web/src/llm/` for a frontend-only app calling a proxy). No other file calls a model SDK or HTTP endpoint.
+  `web/src/llm/` for a frontend-only app calling a proxy). No other file calls a model SDK or HTTP endpoint (checked for known SDKs:
+  `rule-checks.sh llm-sdk-in-adapter`).
 - Two implementations: the real provider (key from an env var named in SPEC.md §8 / §11, never committed) and a
   **recorded** one that replays stored responses from `test/fixtures/llm/<use>/*.json`. `LLM_MODE=live|recorded`
   switches them; tests and `make check` always use `recorded`. No live model call ever runs in `make check` or CI.

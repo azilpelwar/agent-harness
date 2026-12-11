@@ -44,7 +44,8 @@ scripts/check.sh
 .claude/settings.json
 .claude/commands/scaffold.md
 .gitignore
-docs/harness/INTERVENTIONS.md"
+docs/harness/INTERVENTIONS.md
+docs/harness/LESSONS.md"
 
 MANIFEST_REL="harness/manifest.tsv"
 

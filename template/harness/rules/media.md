@@ -37,7 +37,7 @@ capture and Real-time apply when the browser captures from a camera, microphone 
 - Retention and deletion as the spec says; deleting the record deletes the stored file.
 
 ## Tests
-- Tiny committed fixtures (`test/fixtures/media/`: a few KB each), plus generated ones for limits (an oversized
+- Tiny committed fixtures (`test/fixtures/media/`: a few KB each; over 512 KB fails `rule-checks.sh media-fixtures-small`), plus generated ones for limits (an oversized
   header, a fake extension, a zero-length file). Never commit large media.
 - Job tests use the local storage adapter and run the worker in-process. E2E covers upload → processing → ready.
 - `/load-test` exercises uploads at the spec's size limit, and processing throughput if the spec sets one.

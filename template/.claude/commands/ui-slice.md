@@ -32,7 +32,7 @@ If `docs/SCREENS.md` does not exist, this project has no UI: say so and stop.
    states in the kit's patterns. A missing shared piece goes in `components/ui/` with the same tokens, not inline.
    Add the route to `web/src/router.tsx` and the nav item, if the screen has one, to the app shell.
 5. **Checks and review together.** In ONE message, start `make check` (web lint, typecheck, component tests and e2e)
-   and launch the `reviewer` subagent on this diff. Take one local screenshot of this screen only
+   and launch the `reviewer` subagent on this diff (on the family `./scripts/review-model.sh` prints). Take one local screenshot of this screen only
    (`SCREENSHOTS=1 npx --prefix web playwright test e2e/<screen>.spec.ts`; never commit it) and walk the checklist
    at the end of `harness/rules/design-system.md` against the screen and that screenshot. Fix every check failure,
    every checklist miss and every high and medium finding (a test for each finding), rerunning only this screen's

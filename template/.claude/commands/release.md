@@ -1,5 +1,5 @@
 ---
-description: "Pre-release checklist: spec audit, open change requests, checks, fresh-clone proof, secret scan, red team, capacity ladder, docs, manual-intervention answer"
+description: "Pre-release checklist: spec audit, open change requests, checks, mutation and workload runs, operations, fresh-clone proof, secret scan, red team, capacity ladder, docs, lessons, manual-intervention answer"
 ---
 
 # /release
@@ -17,6 +17,15 @@ with the same name, so a project `/ship` silently never runs.)
    or accept it. Continue the remaining steps so the human gets the full picture in one reply.
 1. `FORCE=1 CHECK_SCOPE=full make check` — green (every test, never the pass cache). UI projects: `make e2e-docker`
    green too, and `make visual` if pixel baselines exist; add the run's few lines to `docs/VISUAL-REPORT.md`.
+1b. Slow checks (only here and on request; each skips itself when its capability is off, and says so):
+   - `make workload`: `WORKLOAD_STEPS` random actions, then `load/verify.sql`. A failure gives a seed: fix, add the
+     seed to `test/workload/seeds.json`, rerun.
+   - `make mutation`: report the score and every unexplained survivor from `docs/MUTATION.md`. Any unexplained
+     survivor is a FAIL: kill it with a test, or mark it equivalent with a reason (`harness/rules/testing.md`).
+   - `./scripts/rule-checks.sh --release` passes.
+   - `CAP_DEPLOY=yes`: `make backup-drill` (after `make workload`, so the test database holds data) and
+     `./scripts/ops-check.sh --release` pass. A missing alerts answer in SPEC.md §16 is an open question for the
+     human, listed in the reply, and the release is not ready until they answer it.
 2. `make fresh-clone` — clones the repo into a temp dir, runs only `docker compose up`, and requires the exact health
    response from `harness.env` within `BOOT_TIMEOUT` (build included). This proves "starts with only docker compose
    up". If it fails, fix and repeat.
@@ -32,6 +41,12 @@ with the same name, so a project `/ship` silently never runs.)
    `LOAD_PEAK_RPS` empty while SPEC.md states a load, or while the app has a contended resource → FAIL: ask the
    human for the peak.
 4. Docs: README quick start works when followed literally. `/docs` was run after the last code change.
+4b. Lessons (`docs/harness/LESSONS.md`): for every finding of this run (each FAIL above, each survivor you had to
+   kill, each thing fixed during the release) answer: would a harness rule or check have prevented it? Yes: write
+   the proposed rule text or check and the harness file it belongs in. No: one line on why. No findings: the
+   heading and `No findings.` Section heading `## <YYYY-MM-DD> · release at <git rev-parse --short HEAD>`. Never
+   edit `harness/`, `.claude/`, `AGENTS.md` or `scripts/` to apply one: the human ports them upstream.
+   `./scripts/lessons-check.sh --release` must pass.
 5. Interventions (hard gate, always asked, even when the log already has entries). Run the steps above first,
    then end the reply with this question and stop:
    **"Did you step in manually at any point in this build? For example: pasted fix instructions, interrupted or
@@ -53,7 +68,8 @@ with the same name, so a project `/ship` silently never runs.)
      `/release` after new code commits asks again.
 Start the reply with the review flag at 🔴 REVIEW CAREFULLY, then **Not delivered** (the full
    `./scripts/spec-audit.sh --gaps` output, accepted gaps included and marked) before anything else, then the
-   pass/fail of each item above, docs/REDTEAM.md accepted risks, and the README quick start (try it yourself).
+   pass/fail of each item above (with the mutation score, unexplained survivors, the workload seed and step count,
+   and the restore drill line), docs/REDTEAM.md accepted risks, and the README quick start (try it yourself).
    The release is not ready while any unaccepted gap remains, however green the checks are, or while the step 5
    question is unanswered. End the reply with the step 5 question until it is answered.
 6. Do not commit or push. If `git status` is not clean, list the uncommitted files, give a suggested

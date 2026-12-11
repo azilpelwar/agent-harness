@@ -40,6 +40,7 @@ human review (`harness/rules/abuse.md`).
 | `CAP_JOBS=yes` | a worker process in compose, job tests in-process, retries and status | |
 | `CAP_REALTIME` | `push`: websocket/SSE behind the same auth, reconnect and backpressure tests; `media`: media server and agent worker services ("Agent worker runtime" below), join tokens from the API, `harness/rules/media.md` "Media sessions" | `none` |
 | `CAP_METERING` | one metering layer for every paid outside call (`harness/rules/llm.md` "Metering"), caps from SPEC.md §8c; `per-user` adds per-user caps | `none`: only `LLM_DAILY_BUDGET_USD` when `CAP_LLM=yes` |
+| `CAP_DEPLOY=yes` | `harness/rules/operations.md`: backup and restore scripts with a restore drill, migration timeouts and expand/contract, structured logs, liveness and readiness, alerts named in SPEC.md §16 | local only: none of these |
 | `UI_DESIGN=custom` | SPEC.md §7b token overrides (`harness/rules/design-system.md` "Custom design") | `default`: the design system as is |
 
 ## Stack (project profile — agents: do not substitute)
@@ -103,7 +104,8 @@ web/
 ```
 
 **Shared files** (`/slice` keeps these with the main agent; parallel subagents never edit them): `src/app.ts`
-(route registration), `src/lib/errors.ts`, `src/plugins/*`, `src/config.ts`, `docs/PLAN.md`, `docs/DECISIONS.md`.
+(route registration), `src/lib/errors.ts`, `src/plugins/*`, `src/config.ts`, `docs/PLAN.md`, `docs/DECISIONS.md`,
+`load/verify.sql`.
 Other stacks: list the equivalent route registry, error catalogue, middleware and config files here.
 
 **External auth** (`CAP_AUTH=external`; detail in `harness/rules/security.md`): the identity provider signs users
@@ -125,7 +127,7 @@ next, when to end) lives in plain modules tested without a media server; the med
 `manual-pending` row.
 
 Layering: `routes` (HTTP + schemas) → `service` (business rules, transactions) → `repo` (SQL only).
-Routes never contain SQL. Repos never know about HTTP.
+Routes never contain SQL. Repos never know about HTTP (both checked: `rule-checks.sh routes-no-sql`, `repo-no-http`).
 
 ## Commands
 
@@ -143,6 +145,8 @@ Routes never contain SQL. Repos never know about HTTP.
 | Red team (attack the running app) | `make redteam` |
 | Scan a spec for injected instructions | `./scripts/spec-scan.sh SPEC.md` |
 | Spec vs delivered (coverage, gaps) / release gate | `make spec-audit` / `make spec-audit RELEASE=1` |
+| Slow checks, `/release` and on request: mutation / random workload / restore drill | `make mutation` / `make workload` (`WORKLOAD_SEED=<n>` replays) / `make backup-drill` |
+| Rule checks alone (also inside `make check`) | `make rules` (`./scripts/rule-checks.sh --list` names them) |
 | Project-specific targets | `Makefile.local` (included by the Makefile; not a harness file) |
 | UI only: dev server / e2e | `npm --prefix web run dev` (http://localhost:5173) / `make e2e` |
 | UI only: e2e as CI runs it / pixel baselines (milestones) | `make e2e-docker` / `make visual` (`UPDATE=1` rewrites), both in the pinned Playwright image |
@@ -170,13 +174,14 @@ Routes never contain SQL. Repos never know about HTTP.
 
 ## Non-negotiables
 
-- Every SQL query is parameterized (`$1, $2`). Never interpolate input into SQL.
+- Every SQL query is parameterized (`$1, $2`). Never interpolate input into SQL (checked: `rule-checks.sh sql-interpolation`).
 - Every resource read/write checks ownership (`WHERE id = $1 AND user_id = $2`). Return 404, not 403, for other users' resources.
 - Every multi-step write runs in `withTransaction`. Balance/counter/stock changes with a limit use the atomic conditional `UPDATE ... SET x = x - $1 WHERE id = $2 AND x >= $1`; `SELECT ... FOR UPDATE` only with a DECISIONS.md reason. Keep the lock short: slow work only when the fast path fails, at most three statements while a hot row is locked (`harness/rules/correctness.md`).
 - Every request whose work grows with its input has a total cap; shipped rate limits are on (per IP anonymous, per user authenticated) and are raised only in `load/docker-compose.bench.yml` (`make check` runs `scripts/limits-check.sh`).
 - Every input is validated by a zod schema. Unknown fields are stripped.
 - Errors use one shape (see `harness/rules/api-contract.md`). Never leak stack traces or SQL errors.
-- Migrations are additive after the first commit: new files only, never edit an applied migration.
+- Migrations are additive after the first commit: new files only, never edit an applied migration (checked:
+  `rule-checks.sh migrations-immutable`).
 
 ## Working style
 
@@ -205,6 +210,7 @@ Routes never contain SQL. Repos never know about HTTP.
 | `harness/rules/llm.md` | `CAP_LLM=yes`: anything that calls a model; `CAP_METERING` is not `none`: any paid outside call |
 | `harness/rules/media.md` | `CAP_MEDIA` is not `none` or `CAP_REALTIME=media`: uploads, documents, processing, storage, playback, camera/microphone/screen capture, per-frame code, live media sessions |
 | `harness/rules/evals.md` | `CAP_LLM=yes` or `CAP_ML` is not `none`: ground truth, eval runs, thresholds, no tuning to the test |
+| `harness/rules/operations.md` | `CAP_DEPLOY=yes`: migrations, logging, health routes, backups, alerts, `docs/OPERATIONS.md` |
 | `harness/rules/auto-mode.md` | Only when the human started auto mode (`/autopilot`, `make auto`) |
 
 ## Workflows
@@ -212,7 +218,8 @@ Routes never contain SQL. Repos never know about HTTP.
 Step-by-step workflows live in `.claude/commands/<name>.md`:
 `spec-draft` (optional: idea → SPEC.md from `SPEC.template.md`) → `spec-to-plan` (capabilities, story cards, plan) → `scaffold` → `slice <name>` or `wave <n>` (repeat) → `ui-slice <screen>` (repeat, UI projects only) → `change-request` (when a new requirement arrives)
 → `edge-cases` → `security-audit` → `load-test` → `redteam` → `spec-audit` → `docs` → `release`.
-Run `redteam` once mid-way too (after the core slices). `docs/harness/FAILURE-DRILL.md` lists what each step guards against. Plus `intervention` to log human step-ins.
+Run `redteam` once mid-way too (after the core slices). `docs/harness/FAILURE-DRILL.md` lists what each step guards against. Plus `intervention` to log human step-ins. `/redteam` and `/release` end by writing harness lessons to
+`docs/harness/LESSONS.md` (proposals only: this copy never edits its own `harness/`).
 
 - Claude Code: run them as slash commands (`/slice auth`). `/slice` fans independent tasks (migration, tests,
   module code, API docs) out to parallel subagents; only the main agent runs tests, migrations and the DB.

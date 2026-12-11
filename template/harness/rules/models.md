@@ -5,7 +5,8 @@ alwaysApply: false
 
 # Models for subagents
 
-**Allowed models.** Only the families in `MODEL_TIERS` (`harness.env`), listed strongest first. Never run a task,
+**Allowed models.** Only the families in `MODEL_TIERS` (`harness.env`), listed strongest first (agent files
+checked: `rule-checks.sh models-allowed`). Never run a task,
 subagent, reviewer or headless session on a model outside that list, including smaller or faster models, even when
 one would be cheaper. If the only way to run a task is a model outside the list, run it yourself instead.
 
@@ -21,6 +22,12 @@ Your choice is one of:
   SCREENS.md plus its tests, docs sections.
 - Never more than one tier below. If you are already on the lowest tier, subagents inherit your model.
 If you cannot tell which tier you are on, use `inherit` for everything.
+
+**Reviewer independence.** A reviewer on the builder's model tends to share the builder's blind spots. The
+`reviewer`, the `/security-audit` test writer and the `/redteam` attacker run on the family
+`./scripts/review-model.sh <your model>` prints (with `REVIEW_MODEL=other-family`, the default: the strongest
+family in `MODEL_TIERS` that is not yours, even if it is above your tier). Pass its second line in the brief; the
+review output starts with it. One family only, or `REVIEW_MODEL=same`: same family, said in that line, not a failure.
 
 **Brief a lighter model fully.** A model one tier below gets everything it needs in the prompt, so it never guesses.
 The story card (`docs/stories/`) already holds most of it: paste the relevant parts, not a summary.

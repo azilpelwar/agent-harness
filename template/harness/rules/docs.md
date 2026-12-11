@@ -22,10 +22,13 @@ Write for a reviewer who has 5 minutes and has never seen the code.
   viewports × themes, result, baselines updated and why). Text only.
 - `docs/SPEC-AUDIT.md`: one row per spec requirement with its status on real data and the evidence
   (`.claude/commands/spec-audit.md`). README "Known limitations" lists every row that is not `delivered`.
+- `docs/MUTATION.md`: the latest `make mutation` score, unexplained survivors and marked equivalents (written by
+  the script). `docs/OPERATIONS.md` (`CAP_DEPLOY=yes`): backups, migrations, logs, health, alerts, restore drills.
 - `docs/REDTEAM.md`: the latest `/redteam` report (probe, expected with SPEC line, before, after, accepted risks, load numbers).
 - `docs/DECISIONS.md`: numbered entries — `## D-003 Money stored as integer cents` · Context · Decision · Trade-off.
   Every spec ambiguity you resolved goes here.
-- `CHANGELOG.md`: Keep a Changelog format. Every change request (CR-n) gets its own entry: what changed,
+- `CHANGELOG.md`: Keep a Changelog format. Every change request (CR-n) gets its own entry (checked at `/release`:
+  `rule-checks.sh --release cr-in-changelog`): what changed,
   migration added, endpoints affected, backward compatibility.
 
 ## Style

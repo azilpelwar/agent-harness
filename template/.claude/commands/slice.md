@@ -26,7 +26,12 @@ own the plan, the shared files, every DB/test run, the join and the review.
 2. **Task split (no code yet).** List the slice's tasks, each with the exact files it owns (creates or edits).
    Typical tasks: (a) migration `migrations/NNN_<module>.sql` (next free number), (b) tests `test/<module>.test.ts`
    with one test per acceptance criterion, named exactly as the card's Test column, (c) `src/modules/<module>/` schema.ts + repo.ts + service.ts + routes.ts,
-   (d) the docs/API.md section. Split (c) further only if it has sub-resources with disjoint files.
+   (d) the docs/API.md section, (e) when the slice adds a write endpoint (`CAP_API=yes`, `CAP_DB=postgres`):
+   `test/workload/actions/<module>.ts` with one valid action per write endpoint (`harness/rules/testing.md`
+   "Random workload"). The first such slice also copies `harness/templates/workload/runner.ts` and
+   `workload.test.ts` into `test/workload/`, writes `test/workload/setup.ts` from `setup.example.ts` with the
+   project's own helpers, and `test/workload/seeds.json` as `[]`. You add the module's invariants to
+   `load/verify.sql` (a shared file). Split (c) further only if it has sub-resources with disjoint files.
    **You keep the shared files** listed under "Shared files" in AGENTS.md (route registration, error codes,
    plugins, config, docs/PLAN.md, docs/DECISIONS.md). Two tasks may run in parallel only if their file lists do not
    overlap. Write the module's public interface (exported function names and types, error codes used) into the
@@ -64,7 +69,7 @@ own the plan, the shared files, every DB/test run, the join and the review.
    Fix any gap yourself or re-run that task with a corrected prompt.
    **Do not continue to step 6 until every task passes this gate.**
 6. **Checks and review together.** In ONE message, start `make check` and launch the `reviewer` subagent on this
-   slice's diff (it only reads, so it never waits for the checks). Meanwhile self-review against
+   slice's diff (on the family `./scripts/review-model.sh` prints) (it only reads, so it never waits for the checks). Meanwhile self-review against
    `harness/rules/security.md` and `harness/rules/correctness.md`: ownership in every query? transactions? input
    limits? Fix every check failure and every high and medium finding, adding a test for each finding; while fixing,
    rerun only the affected tests (`harness/rules/testing.md`, "Inner loop vs gate"). When all fixes are in, run
