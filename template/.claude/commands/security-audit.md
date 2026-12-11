@@ -17,14 +17,20 @@ code; tests you write probe what you already thought of. You run the checks and 
    code, docs/API.md or what you think is already safe. Run the `reviewer` subagent in parallel for an independent
    read of the code. If no subagent is available, write the tests yourself and say "not isolated" in the reply.
 
-1. List every route with: auth required? ownership enforced in SQL? input schema strict? rate limited?
-   Put the table in your reply.
+1. List every route with: auth required? ownership enforced in SQL? input schema strict? rate limited, and keyed
+   by what (anonymous → client IP, authenticated → user id, auth routes → stricter per IP)? Put the table in your
+   reply. `./scripts/limits-check.sh` passes.
 2. For each route, try (by writing tests, not just reading code):
    - ID tampering: user B accesses user A's resource via path/query/body → must be 404.
    - Mass assignment: send `userId`, `role`, `balance`, `id` in the body → must be ignored or 400.
    - Bad input: huge strings, negative numbers, wrong types, invalid UUIDs, malformed JSON, empty body → 400, never 500.
    - Auth: missing token, garbage token, token signed with another secret, expired token → 401.
    - Injection: `' OR 1=1 --` in every string field and query param → treated as data.
+   - Rate limits: an anonymous route returns 429 after its per-IP limit; an authenticated route counts per user
+     (two users from one IP don't share a bucket); an auth route hits its stricter limit first; with
+     `TRUST_PROXY` off, changing `X-Forwarded-For` does not reset the bucket, and with it on it is used.
+   - Amplification: each request whose work grows with its input (`abuse.md` "Request amplification") at its cap
+     passes and one over is rejected with nothing written.
 2b. Abuse: for each block of `harness/rules/abuse.md` whose capability is on, and each AB-n in SPEC.md, a test that
    the limit holds (quota, scope guard, cost cap, enumeration resistance, per-account and per-IP limits).
 2c. Feature-specific attacks: for each feature SPEC.md has (outbound URLs, signed webhooks, CSV export/import,

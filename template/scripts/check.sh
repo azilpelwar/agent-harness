@@ -18,7 +18,8 @@
 # CI never has .harness/, so CI always runs everything.
 #
 # Speed: independent checks run at the same time (CHECK_PARALLEL=0 in harness.env runs them one by one):
-#   1. static: lint, typecheck, format check, focused/skipped tests, and the same for web/
+#   1. static: lint, typecheck, format check, focused/skipped tests, shipped limits (scripts/limits-check.sh), and
+#      the same for web/
 #   2. tests: API tests (app_test database) and web unit tests (jsdom, no database)
 #   3. spec audit format/coverage, then web e2e + axe (slowest, last)
 # Every phase's duration goes to .harness/timings.log (`time · phase · seconds · result`), so slow phases are visible.
@@ -126,6 +127,7 @@ phase focused   focused
 phase secrets   secrets
 phase screenshots screenshots
 if ls docs/stories/ST-*.md >/dev/null 2>&1; then phase stories ./scripts/story-check.sh; static+=(stories); fi
+if [ -x scripts/limits-check.sh ]; then phase limits ./scripts/limits-check.sh; static+=(limits); fi
 if [ $has_web = 1 ]; then
   phase web-lint      npm --prefix web run -s lint
   phase web-typecheck npm --prefix web run -s typecheck

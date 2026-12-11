@@ -1,5 +1,56 @@
 # Changelog (harness)
 
+## [0.19.0] — 2026-12-11
+The harness now builds real apps, not timed entries, so result quality comes before build speed. A review of an app
+built with it (Gatehouse) found design gaps the rules did not prevent. The rules offered a locking read-modify-write
+as an equal alternative to the atomic conditional UPDATE and said nothing about what runs while a hot row is locked;
+nothing capped the total work one request can cause, or kept one tenant's outbound queue from delaying others; the
+load test proved only the target, with no headroom figure; rate limits were per IP only, the trusted client IP was
+unspecified, and `/load-test` suggested relaxing limits to make a run pass; the plan built auth first and then by
+dependency, so the hardest path could land late and get the fewest reviews; and the "trap list" framed spec
+ambiguity as guessing what a hidden test suite wants instead of asking the human.
+### Added
+- `correctness.md` "Lock hold time": fast path first, slow or rare work (expiring holds, promotions, cleanup) only
+  when it fails, statements under a contended row's lock counted (more than three needs a DECISIONS.md entry), with a
+  statement-count assertion in the concurrency test. Matching checks in the `reviewer` agent.
+- `abuse.md` "Request amplification": a total cap per request (lines × quantity, rows per import, recipients per
+  send) as an env var, tests at the cap and one over. "Jobs and queues": outbound work for many tenants claimed per
+  tenant in turn with a per-tenant in-flight cap, and a slow-tenant test.
+- `safety-limit` tag: any decision that removes, raises or turns off a limit is flagged for human review (🔴 review
+  flag in human mode; REPORT.md "Review these first" in auto mode; `product-owner` may decide it, never approve it).
+- `scripts/limits-check.sh` (run by `make check`): fails when a shipped default limit in `src/config.ts`,
+  `.env.example` or `docker-compose.yml` is effectively off (0, negative, `unlimited`, `Infinity`, a rate limit of
+  100,000 or more), when `TRUST_PROXY` defaults on, or when an API ships no rate limiter. An exception needs
+  `limits-check: ok D-n` on the line and a `safety-limit` decision. `tests/limits-check-test.sh` covers it and runs
+  in CI next to the install test.
+- Capacity ladder: SPEC.md §13 asks for the expected peak traffic (never invented: an open question when missing),
+  `/spec-to-plan` writes it to `LOAD_PEAK_RPS` in `harness.env`, and `make load LADDER=1` runs 1x, 2x, 4x, 8x of it
+  on a realistic mix and on every client writing the same row, until a level fails. Results in
+  `load/results/ladder.{json,txt}`, "held to N" and what failed first in docs/ARCHITECTURE.md; under 2x headroom
+  fails. Runs at `/release` (new step 3c) and on request, not per slice.
+- FAILURE-DRILL rows 15–19: long lock hold on a hot row, no headroom, request amplification, noisy tenant, rate
+  limits off or spoofable.
+### Changed
+- Counters with a limit use the atomic conditional UPDATE by default; `FOR UPDATE` needs a reason (AGENTS.md
+  non-negotiables, `correctness.md`).
+- Rate limits: per IP for anonymous routes, per user for authenticated routes, stricter on auth routes; client IP
+  from the socket unless `TRUST_PROXY` is on (off by default), with tests for both. `/scaffold` sets
+  `RATE_LIMIT_MAX`, `RATE_LIMIT_AUTH_MAX` and `TRUST_PROXY` and writes `test/rate-limit.test.ts`. Limits are raised
+  only in `load/docker-compose.bench.yml`; `/load-test` no longer suggests relaxing them, a 429 in a bench run means
+  the bench override is missing a raise.
+- `/spec-to-plan` build order is risk-first: after auth, wave 2 is the core path hardest under concurrency with the
+  minimum it depends on, so it shapes the data model and receives every later review and red-team pass.
+- Spec ambiguity is an open question for the human (`product-owner` in auto mode), logged as `open` in
+  DECISIONS.md with the reading taken, never a defensive guess. The "trap list" is now the "precision list", and
+  "hidden test suite" wording is gone from `/spec-to-plan`, `product-owner` and `auto-mode.md`. `/spec-to-plan`
+  lists every open question (no cap of 5); auto mode asks `product-owner` about each, at most `MAX_PARALLEL` at once.
+- `load/smoke.js` takes `PATTERN` and `RATE` for ladder levels (constant arrival rate, one request per iteration,
+  dropped iterations count as a failure) and its contention check now fails on 429.
+### Upgrading
+- `scripts/check.sh`, `Makefile`, `harness.env`, `AGENTS.md` and `/scaffold` are project-owned: if you edited them,
+  merge the new copies from `.harness/upgrade/0.19.0/` by hand. Without the `limits` phase in your `check.sh`, run
+  `./scripts/limits-check.sh` yourself, and add `LOAD_PEAK_RPS=` to your `harness.env`.
+
 ## [0.18.0] — 2026-12-10
 Writing the spec for a voice-avatar app (live speech sessions with a server-side agent, paid speech and model calls,
 an external identity provider, a custom look) showed that `SPEC.template.md` had nowhere to put real-time media,

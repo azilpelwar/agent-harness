@@ -66,7 +66,7 @@ redteam:       ## black-box attacks on the running app (written by /redteam; mak
 	@[ -x redteam/run.sh ] || { echo "No redteam/run.sh yet: run /redteam in Claude Code first."; exit 1; }
 	./redteam/run.sh
 
-load:          ## k6 benchmark on an isolated, freshly seeded stack (own compose project + volume); see load/bench.sh
+load:          ## k6 benchmark on an isolated, freshly seeded stack (own compose project + volume); LADDER=1 adds the capacity ladder (load/bench.sh)
 	./load/bench.sh
 
 eval:          ## LLM products only: run the live eval sets in test/evals/ (never part of make check)

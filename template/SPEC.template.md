@@ -203,6 +203,11 @@ keeps the default. The structure (kit components, layout, the four states, acces
 
 - **NFR-n**: performance (latency, throughput, page load), security, accessibility (WCAG level), privacy,
   browser and device support, availability.
+- **Expected peak traffic (required):** requests per second at the busiest moment you expect (or concurrent users
+  and what each does per minute), the share of writes, and the hottest shared thing under that peak (one event's
+  seats, one product's stock, one account) with how many clients hit it at once. Example: `peak 200 req/s, 20%
+  writes; on-sale: 2,000 buyers on one event within 60 s`. Write `No stated load` only if there is truly none;
+  never leave it blank. The build checks headroom of at least 2x over this peak before release.
 
 ## 14. Edge cases
 

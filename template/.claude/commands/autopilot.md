@@ -56,10 +56,11 @@ Arguments:
 
 6. Run the `/spec-to-plan` workflow (`.claude/commands/spec-to-plan.md`). Its 🔴 review is yours now. In ONE
    message, launch in parallel:
-   - the `reviewer` subagent with this scope: "compare docs/API.md, the trap list and every docs/DECISIONS.md entry
+   - the `reviewer` subagent with this scope: "compare docs/API.md, the precision list and every docs/DECISIONS.md entry
      with SPEC.md line by line: status codes, error codes, field names, limits and their edges, units, TTLs,
      defaults; report each mismatch with both line numbers";
-   - one `product-owner` subagent per open question (max 5) from the plan reply.
+   - one `product-owner` subagent per open question from the plan reply (every one, at most `MAX_PARALLEL` at once).
+     The expected peak traffic is not one of them: a missing peak is a BLOCKERS.md entry (`/load-test` step 6).
    Fix every mismatch. Log each answer in `docs/auto/AUTO-DECISIONS.md`. Record the step in `RUN.md`.
 7. Write `docs/auto/STATE.md` from docs/PLAN.md, in build order:
 

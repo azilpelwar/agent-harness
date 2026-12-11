@@ -1,5 +1,5 @@
 ---
-description: Functional abuse — valid requests that are harmful in bulk or in intent (cost, scraping, farming, quotas)
+description: Functional abuse — valid requests that are harmful in bulk or in intent (cost, scraping, farming, quotas, amplification, queue fairness)
 alwaysApply: false
 ---
 
@@ -17,7 +17,23 @@ every default it picked in docs/DECISIONS.md. `/security-audit` tests them from 
 in process memory (`correctness.md`). A limit the spec rules out is not added: the spec wins, and the decision log
 says so.
 
-## LLM features (`CAP_LLM=yes`)
+**Safety limits are the human's call.** Any decision that removes a limit, raises it, or turns it off (a cap, quota,
+rate limit, timeout, size limit) is tagged `safety-limit` in docs/DECISIONS.md and flagged for human review: in
+human mode the step's review flag is 🔴 and names it; in auto mode it goes in `docs/auto/REPORT.md` "Review these
+first" (`harness/rules/auto-mode.md`). The product-owner may decide it to keep the run moving, never approve it.
+Load benches raise limits only in `load/docker-compose.bench.yml`, never in the shipped defaults (`security.md`).
+
+## Request amplification (any request whose work grows with its input)
+One valid request can create or touch thousands of rows: an order with many lines and large quantities, a CSV
+import, a bulk invite, a batch update, a send to a recipient list. Per-request rate limits don't see this.
+- **Cap the total, not only the parts.** Every such request has a cap on its total work: lines × quantity per
+  order, rows per import, recipients per send, ids per batch call. One env var per cap, read through
+  `src/config.ts`, with a default high enough that normal use never hits it (the spec's value, else about 10× the
+  largest realistic request the spec describes, logged in docs/DECISIONS.md).
+- Checked before any row is written; over the cap → 422 (or the spec's code) with the error shape naming the cap.
+  Large but legitimate work (a big import) runs as a job with its own cap, never inline.
+- Tests per cap: exactly at the cap passes, one over is rejected and writes nothing.
+ (`CAP_LLM=yes`)
 - **Scope guard.** Every endpoint that calls a model serves only the product's task. Off-topic use (general chat,
   homework, code generation, translation of arbitrary text, role-play) is refused before the model is called where
   possible (a cheap classifier, a structured input with fixed fields instead of free text, length limits), and in
@@ -60,9 +76,16 @@ says so.
 - **Free hosting.** Uploaded files are served only where the product needs it, with `Content-Disposition` and no
   hotlinking from other origins where the spec allows; public links expire.
 
-## Jobs and queues (`CAP_JOBS=yes`)
+## Jobs and queues (`CAP_JOBS=yes`, or any outbound webhooks, emails or deliveries)
 - Jobs per user in flight (default 5) and per day; a duplicate request for the same work returns the existing job.
   One user cannot fill the queue for everyone.
+- **Fair claiming across tenants.** Outbound work for many tenants (webhooks, emails, jobs) is claimed per tenant
+  in turn (round robin over tenants with ready work, e.g. one `DISTINCT ON (tenant_id)` batch per pass), not
+  oldest-first across everyone, with a cap on in-flight work per tenant (default 5, env var). A tenant at its cap
+  is skipped until a slot frees. Delivery timeouts are short (default 10 s) so a slow receiver holds its slot, not
+  the worker.
+- Test: tenant A has a receiver that never answers in time and a backlog of 100 deliveries; tenant B enqueues one
+  delivery and it arrives within one claim cycle plus its own delivery time, not after A's backlog.
 
 ## Messaging (any feature that sends email, SMS, push or invites to an address the user types)
 - Per-user and per-recipient limits (default 10 per hour, 3 per recipient per day), no free-text in the subject or

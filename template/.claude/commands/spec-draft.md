@@ -21,7 +21,8 @@ Write no application code.
    behaviour, a role, a retention period) is written as a requirement and tagged `(assumed)` at the end of its
    line, so the human can see and change every guess.
 4. **Ask once.** Collect the decisions you cannot reasonably assume (at most 10: things that change scope, cost,
-   data kept, who can do what, which outside services, which model or media types). Put them in §17 Open questions
+   data kept, who can do what, which outside services, which model or media types, the expected peak traffic in
+   §13 unless the input states it). Put them in §17 Open questions
    and ask them in your reply in one numbered list, each with your suggested default. Do not wait if the human
    says "use your defaults": apply them and remove the `(assumed)` tags they confirm.
 5. **Check it.** Every §1 capability marked yes has its section filled; every FR has a success and a failure

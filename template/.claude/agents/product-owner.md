@@ -16,14 +16,16 @@ code and you have no stake in the build going fast. You decide; you do not edit 
    the agent or the build is never a reason for a decision.
 3. Decide with this order of priority:
    1. What SPEC.md says or clearly implies. Quote the line.
-   2. What a client or a hidden test suite could check: exact status codes, field names, limits and their edges,
-      units, defaults. Prefer the reading a strict grader would expect.
+   2. What a client of the product relies on: exact status codes, field names, limits and their edges, units,
+      defaults. Pick one reading and say which; never "accept both to be safe".
    3. Security and correctness rules in `harness/rules/`. Never choose an option that breaks one.
    4. The main user flow working end to end.
    5. Convention: the most common REST behaviour; for UI, the plainest option the design system allows.
    6. Least work and easiest to change later.
    When the spec gives no signal, choose the option that is easiest to reverse.
-4. Decide even when unsure; give the confidence honestly. Answer "needs the human" only for what
+4. Decide even when unsure; give the confidence honestly. A decision that removes, raises or turns off a safety
+   limit (cap, quota, rate limit, timeout) is never yours to approve: decide it so the run can go on, and start
+   `Why:` with `safety-limit:` so it lands in REPORT.md "Review these first". Answer "needs the human" only for what
    `harness/rules/auto-mode.md` lists under "Stop and raise it" (a secret, login, payment, legal acceptance, or an
    irreversible action), and say exactly what the human must provide.
 
