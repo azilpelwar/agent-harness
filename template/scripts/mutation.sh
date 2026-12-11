@@ -34,15 +34,11 @@ prefixes="$(
   for p in ${MUTATION_PATHS:-}; do echo "$p"; done
 )"
 prefixes="$(printf '%s\n' "$prefixes" | sed 's/^ *//; s/ *$//; s/(.*//; s/ .*//; s/\*\*.*$//; s/\*.*$//' | grep '^src/' | sort -u)"
+# (awk, not a here-doc inside $( ): macOS bash 3.2 cannot parse that)
 files="$(git ls-files --cached --others --exclude-standard -- src | grep -E '\.(ts|tsx|js|mjs|cjs)$' \
-  | grep -vE '(\.test\.|\.spec\.|/__tests__/|\.d\.ts$)' | while IFS= read -r f; do
-      while IFS= read -r p; do
-        [ -n "$p" ] || continue
-        case "$f" in "$p"|"$p"*) echo "$f"; break ;; esac
-      done <<EOF
-$prefixes
-EOF
-    done | sort -u)"
+  | grep -vE '(\.test\.|\.spec\.|/__tests__/|\.d\.ts$)' \
+  | PREFIXES="$prefixes" awk 'BEGIN { n = split(ENVIRON["PREFIXES"], p, "\n") }
+      { for (i = 1; i <= n; i++) if (p[i] != "" && ($0 == p[i] || index($0, p[i]) == 1)) { print; next } }' | sort -u)"
 if [ -z "$files" ]; then
   echo "mutation: no high-risk modules (no 🔴 story card writes under src/, MUTATION_PATHS empty): nothing to mutate"
   exit 0
