@@ -1,41 +1,64 @@
 # Copied by /scaffold to .github/dependabot.yml. Remove the /web entries for an API-only project.
-# Minor and patch updates come as one grouped PR per directory; each major comes alone, because a major can change
-# APIs and gets its own story card (/deps). Security updates are opened as soon as an alert appears.
-# Runtime majors (the Node.js image and @types/node) never come from Dependabot: it cannot tell an LTS major
-# from an odd-numbered or non-LTS one (it proposed Node 25 and @types/node 26 on a Node 22 app). They move only when
-# /deps re-checks the LTS line and updates the docs/PLAN.md Versions table (harness/rules/versions.md).
-# Minor and patch updates of those still arrive.
+# Once a month, two grouped PRs per entry: minor and patch updates together, majors together. The majors PR shows
+# what is out and what breaks; /deps splits it into one story card per package. Security updates ignore the schedule
+# and these groups: each is opened as soon as its alert appears. Every PR runs the full CI, browser tests included.
+# rebase-strategy disabled: otherwise a push to main can rebase the open PRs, and every rebase is another full CI run.
+# A PR that went stale is not a problem: /deps applies the updates itself, or comment "@dependabot rebase" on it.
+# Majors that never come from Dependabot (their minor and patch updates still do):
+#   - the Node.js image and @types/node: it cannot tell an LTS major from an odd-numbered or non-LTS one (it proposed
+#     Node 25 and @types/node 26 on a Node 22 app). They move only when /deps re-checks the LTS line and updates the
+#     docs/PLAN.md Versions table (harness/rules/versions.md);
+#   - TypeScript: a major waits until typescript-eslint and the other tools support it. /deps checks for one.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     open-pull-requests-limit: 5
     ignore:
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      major:
+        update-types: [major]
   - package-ecosystem: npm
     directory: /web
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     open-pull-requests-limit: 5
     ignore:
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      major:
+        update-types: [major]
   - package-ecosystem: docker
     directories: [/, /web]
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     ignore:
       - dependency-name: node
-        update-types: ["version-update:semver-major"]
+        update-types: ['version-update:semver-major']
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+      major:
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     groups:
-      actions:
-        patterns: ["*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+      major:
+        update-types: [major]

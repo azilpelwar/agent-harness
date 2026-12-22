@@ -61,7 +61,7 @@ screen are for milestones, not for every step.
 |---|---|---|
 | Small fix or enhancement (a few files, no new slice) | lint / typecheck / format, the tests of the changed files (`npx vitest related <files> --run`, web: `npx --prefix web vitest related <files> --run`), and the one e2e spec of a changed screen if behaviour on it changed. `make check` (affected scope) picks the same set | the full suite, every e2e spec, `make visual`, screenshots of unchanged screens |
 | Slice or screen (`/slice`, `/ui-slice`, `/wave`) | `make check`: affected scope (below) | a background full verify (unless `FULL_VERIFY` asks for one), `make visual` |
-| Milestone: before `/redteam`, `/spec-audit`, `/release`; CI on a pull request; whenever the human asks | `CHECK_SCOPE=full make check`, plus `make visual` when pixel baselines exist | — |
+| Milestone: before `/redteam`, `/spec-audit`, `/release`; before opening a pull request, and CI on it (`harness/rules/ci.md`); whenever the human asks | `CHECK_SCOPE=full make check`, plus `make visual` when pixel baselines exist | — |
 
 - A change to a shared file (migrations, configs, lockfiles, shared UI pieces, test helpers) still selects
   everything: the selector decides that, not the size of the diff.
@@ -82,7 +82,7 @@ screen are for milestones, not for every step.
   `@covers` header names it; anything shared, such as migrations, `src/` outside a module, test helpers, configs,
   lockfiles, shared UI pieces, means everything).
 - **Full runs at milestones, not after every step.** Full runs (`CHECK_SCOPE=full`) happen before `/redteam`,
-  `/spec-audit` and `/release`, in CI on every pull request, and when the human asks. `FULL_VERIFY` in
+  `/spec-audit` and `/release`, before a pull request is opened, in CI on it, and when the human asks. `FULL_VERIFY` in
   `harness.env` (default `milestone`) says whether the background full verify (`scripts/verify-full.sh`: the whole
   suite on a frozen snapshot of the code, in its own worktree, `app_verify` databases and `VERIFY_*_PORT`s) also
   starts after each wave (`wave`) or after every slice and checkpoint (`slice`). Workflows call
@@ -111,7 +111,7 @@ screen are for milestones, not for every step.
   upgrade, bump the tag and regenerate in the same change.
 - **Not in `make check`.** Pixel specs live in `web/e2e/visual/`, in a Playwright project `visual` that exists only
   when `PW_PINNED_IMAGE=1` or `VISUAL=1`. They run at milestones (`/release`, after a deliberate visual change, when
-  the human asks) and in their own CI job, never in a step's gate.
+  the human asks) and in CI (last step of e2e shard 1), never in a step's gate.
 - **Only baselines are committed** (`web/e2e/__screenshots__/`), because a test asserts against them. Diff images,
   review screenshots and reports of a visual run stay out of git; a milestone run adds a few lines to
   `docs/VISUAL-REPORT.md` (date, screens × viewports × themes, pass / which differed, baselines updated and why).

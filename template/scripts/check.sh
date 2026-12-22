@@ -4,6 +4,8 @@
 #   ./scripts/check.sh            (what `make check` runs)
 #   FORCE=1 ./scripts/check.sh    ignore the pass cache (/release, fresh-clone proof and CI always run fresh)
 #   CHECK_SCOPE=full ./scripts/check.sh   every test (default from harness.env: affected)
+#   SKIP_DB=1 ./scripts/check.sh  only what needs no database: static checks and web unit tests (.githooks/pre-push when
+#                                 Docker cannot start). Never recorded as a pass. No effect when CAP_DB=none.
 #
 # Scope. `affected` (a slice's or screen's gate): static checks run in full, tests only where the change can reach
 # them (scripts/affected-tests.sh: the slice's own tests, tests of modules that import it, specs that cover it;
@@ -35,6 +37,8 @@ TIMINGS=.harness/timings.log
 PASS_FILE=.harness/check-pass
 has_web=0; [ -f web/package.json ] && has_web=1
 has_script() { node -e "process.exit((require('./$1/package.json').scripts||{})['$2']?0:1)" 2>/dev/null; }
+
+skip_db=0; [ "${SKIP_DB:-0}" = "1" ] && [ "${CAP_DB:-postgres}" != "none" ] && { skip_db=1; export SKIP_E2E=1; }
 
 AFF_PASS_FILE=.harness/check-pass-affected
 scope="${CHECK_SCOPE:-affected}"
@@ -144,7 +148,8 @@ collect "${static[@]}"
 if [ ${#failed[@]} -eq 0 ]; then
   echo "▶ tests"
   tests=()
-  if [ "$api_sel" = "ALL" ]; then phase tests npm test --silent; tests+=(tests)
+  if [ $skip_db = 1 ]; then echo "  - API tests: not run (SKIP_DB=1, they need Postgres)"
+  elif [ "$api_sel" = "ALL" ]; then phase tests npm test --silent; tests+=(tests)
   elif [ -n "$api_sel" ]; then phase tests npm test --silent -- $api_sel; tests+=(tests)
   else echo "  - API tests: none affected"; fi
   if [ $has_web = 1 ]; then
@@ -157,7 +162,7 @@ fi
 
 # Random workload, short run: full scope only (milestones, background full verify, CI), after the API tests so the
 # two never share the test database. Seeds in test/workload/seeds.json replay first.
-if [ ${#failed[@]} -eq 0 ] && [ "$scope" = "full" ] && [ -f test/workload/workload.test.ts ] \
+if [ ${#failed[@]} -eq 0 ] && [ "$scope" = "full" ] && [ $skip_db = 0 ] && [ -f test/workload/workload.test.ts ] \
    && [ "${CAP_API:-yes}" = "yes" ] && [ "${CAP_DB:-postgres}" != "none" ]; then
   echo "▶ random workload, short run ($WORKLOAD_SHORT_STEPS actions; full run: make workload)"
   phase workload env WORKLOAD=1 WORKLOAD_STEPS="$WORKLOAD_SHORT_STEPS" npx vitest run test/workload/workload.test.ts
@@ -193,14 +198,23 @@ if [ ${#failed[@]} -gt 0 ]; then
   echo "❌ failed: ${failed[*]}  (${total}s; timings: $TIMINGS)"
   exit 1
 fi
+if [ $skip_db = 1 ]; then
+  printf '%s · check without database (total) · %s · pass\n' "$(date -u +%FT%TZ)" "$total" >> "$TIMINGS"
+  echo "✅ the checks that need no database passed (${total}s). NOT run: API tests, random workload, e2e. This is not a full pass."
+  exit 0
+fi
 printf '%s · check %s (total) · %s · pass\n' "$(date -u +%FT%TZ)" "$scope" "$total" >> "$TIMINGS"
 # Cache the pass only if nothing changed while the checks ran (an edit mid-run must not inherit this pass).
 fp_end="$(./scripts/fingerprint.sh 2>/dev/null || true)"
 if [ -n "$fp_start" ] && [ "$fp_start" = "$fp_end" ]; then
   if [ "$scope" = "full" ]; then
     printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$PASS_FILE"
-    git rev-parse -q --verify HEAD > .harness/full-pass-commit 2>/dev/null || rm -f .harness/full-pass-commit
-    [ -x scripts/verify-full.sh ] && ./scripts/verify-full.sh clear-failure
+    # A pass without the browser tests (SKIP_E2E=1, as the pre-push hook runs it) is no base for selecting affected
+    # tests later, and does not clear a failed full verify: an e2e break before it would never be selected again.
+    if [ $has_web = 0 ] || [ "${SKIP_E2E:-0}" != "1" ]; then
+      git rev-parse -q --verify HEAD > .harness/full-pass-commit 2>/dev/null || rm -f .harness/full-pass-commit
+      [ -x scripts/verify-full.sh ] && ./scripts/verify-full.sh clear-failure
+    fi
   else
     printf '%s\n%s\n' "$fp_end" "$(date -u +%FT%TZ)" > "$AFF_PASS_FILE"
   fi

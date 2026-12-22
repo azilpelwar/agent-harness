@@ -72,6 +72,7 @@ Start the reply with the review flag at 🔴 REVIEW CAREFULLY, then **Not delive
    and the restore drill line), docs/REDTEAM.md accepted risks, and the README quick start (try it yourself).
    The release is not ready while any unaccepted gap remains, however green the checks are, or while the step 5
    question is unanswered. End the reply with the step 5 question until it is answered.
-6. Do not commit or push. If `git status` is not clean, list the uncommitted files, give a suggested
-   commit message, and ask the human to commit and push; `make fresh-clone` only tests committed code,
+6. Do not commit. If `git status` is not clean, list the uncommitted files, give a suggested
+   commit message, and ask the human to commit (then push the feature branch and open the
+   pull request yourself, `harness/rules/ci.md`); `make fresh-clone` only tests committed code,
    so re-run step 2 after they commit. When clean, print the remote URL and the final commit hash.

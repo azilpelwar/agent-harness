@@ -17,7 +17,8 @@ PR; otherwise triage everything open.
    Without `gh` access, work from `make deps` and say so.
    A major that moves a runtime off its LTS line (an odd Node.js major, a non-LTS or pre-release) is **rejected**,
    not planned: say so in the table (`harness/rules/versions.md`). `@types/node` majors follow the Node.js runtime.
-   Dependabot skips runtime majors on purpose, so check the LTS line here (`https://nodejs.org/dist/index.json`):
+   Dependabot skips runtime and TypeScript majors on purpose. TypeScript: if `npm view typescript version` is a newer
+   major and typescript-eslint's `peerDependencies` allow it, it gets a step-4 card. Runtimes: check the LTS line here (`https://nodejs.org/dist/index.json`):
    if a newer Active LTS than the docs/PLAN.md Versions row exists, it gets a step-4 card.
 2. **Triage table** in the reply: `package | from → to | kind (security / patch / minor / major) | severity |
    runtime or dev | used by (API, web, build, tests) | action`. Read each package's release notes or changelog for
@@ -27,7 +28,8 @@ PR; otherwise triage everything open.
    `npm audit fix` without `--force`), lockfiles updated, then `FORCE=1 CHECK_SCOPE=full make check` (an install
    changes everything, so the full suite is the gate, plus `make e2e` if `web/` exists). Red: find the package
    that broke it, revert only that one, and move it to step 4. Suggested message `chore(deps): ...`.
-4. **Majors and breaking updates get a story card**, never a drive-by: `docs/stories/ST-nn-deps-<package>.md`
+4. **Majors and breaking updates get a story card**, never a drive-by, one card per package (Dependabot's monthly
+   majors PR groups them; it is a list to work from, never merged as it is): `docs/stories/ST-nn-deps-<package>.md`
    (format in `docs/stories/README.md`) with the migration steps from the upstream guide, the files they touch,
    criteria (the app's existing tests stay green, plus any new behaviour the upgrade needs), and a line in
    docs/PLAN.md. It is built later with `/slice` (or `/ui-slice` for UI packages), after the human agrees.

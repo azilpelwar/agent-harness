@@ -186,7 +186,8 @@ Routes never contain SQL. Repos never know about HTTP (both checked: `rule-check
 ## Working style
 
 - Small slices: one resource or one behaviour at a time, tests included, then stop and say it is ready to commit.
-- Never run `git commit`, `git push` or `git add`; the human commits after reviewing each step.
+- Never run `git commit` or `git add`; the human commits after reviewing each step. Push only feature branches, to open
+  a pull request; never push to `main`, never merge (`harness/rules/ci.md`; enforced by `.githooks/pre-push`).
 - Run the checks yourself; do not ask the human to verify things you can verify.
 - If you make the same mistake twice, say so — the human will add a rule.
 
@@ -211,6 +212,7 @@ Routes never contain SQL. Repos never know about HTTP (both checked: `rule-check
 | `harness/rules/media.md` | `CAP_MEDIA` is not `none` or `CAP_REALTIME=media`: uploads, documents, processing, storage, playback, camera/microphone/screen capture, per-frame code, live media sessions |
 | `harness/rules/evals.md` | `CAP_LLM=yes` or `CAP_ML` is not `none`: ground truth, eval runs, thresholds, no tuning to the test |
 | `harness/rules/operations.md` | `CAP_DEPLOY=yes`: migrations, logging, health routes, backups, alerts, `docs/OPERATIONS.md` |
+| `harness/rules/ci.md` | Pushing a branch, opening a pull request, or changing anything in `.github/` or `.githooks/` |
 | `harness/rules/auto-mode.md` | Only when the human started auto mode (`/autopilot`, `make auto`) |
 
 ## Workflows

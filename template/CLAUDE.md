@@ -31,7 +31,8 @@ along with all harness rules so they're always in context.
 - Subagent models: only the families in `MODEL_TIERS` (`harness.env`), at your tier or one below, with a full brief
   for a lighter one (`harness/rules/models.md`).
 - Use the `reviewer` subagent (`.claude/agents/reviewer.md`) for an independent review after each slice.
-- Never commit or push (`.claude/settings.json` denies it). End each finished step with the "Ready to commit" block.
+- Never commit, never push to `main`, never merge (denied by `.claude/settings.json` and hooks). Feature branches may be
+  pushed to open a pull request: read `harness/rules/ci.md` first. End each finished step with the "Ready to commit" block.
 - Auto mode (`/autopilot`, or `make auto` headless) is the exception: only when the human starts it, follow
   `harness/rules/auto-mode.md` (decide and log instead of asking, `product-owner` subagent for product questions,
   local checkpoint commits on an `auto/*` branch). It is not loaded otherwise.

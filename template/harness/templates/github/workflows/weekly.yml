@@ -1,4 +1,6 @@
-# Copied by /scaffold. Weekly dependency audit and container image scan (high and critical only).
+# Copied by /scaffold. Weekly dependency audit and container image scan (high and critical only), in one job.
+# Each step runs even when an earlier one found something, so one run reports everything.
+# The image is rebuilt although the repo did not change: the point is to find new CVEs in its base image and packages.
 name: Weekly scan
 on:
   schedule:
@@ -7,21 +9,22 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
       - run: npm audit --omit=dev --audit-level=high
-      - run: '[ ! -f web/package.json ] || npm audit --omit=dev --audit-level=high --prefix web'
-  image:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t app:scan .
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      - if: ${{ !cancelled() }}
+        run: '[ ! -f web/package.json ] || npm audit --omit=dev --audit-level=high --prefix web'
+      - id: image
+        if: ${{ !cancelled() && hashFiles('Dockerfile') != '' }}
+        run: docker build -t app:scan .
+      - if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: app:scan
           severity: HIGH,CRITICAL

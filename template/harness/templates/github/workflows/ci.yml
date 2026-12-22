@@ -1,15 +1,19 @@
-# Copied by /scaffold. Every pull request runs the definition of done once, in parallel jobs:
-#   check    make check, full scope, without e2e (lint, typecheck, format, API and web unit tests, spec audit format)
-#   e2e      UI projects: the functional e2e split into shards, in the pinned Playwright image (docker-compose.e2e.yml)
-#   visual   UI projects with pixel baselines (web/e2e/visual): in the same pinned image, so baselines match
-#   secrets  gitleaks
-# Nothing runs twice: e2e is not repeated inside `check`, a merge to main does not re-run what the pull request
-# already ran (no push trigger; run it by hand with workflow_dispatch), and a new push cancels the run it replaces.
+# Copied by /scaffold. Every pull request runs the definition of done once, in parallel jobs (harness/rules/ci.md):
+#   check    make check, full scope, without e2e (lint, typecheck, format, API and web unit tests, spec audit format),
+#            then gitleaks
+#   e2e      UI projects: the functional e2e split into shards, in the pinned Playwright image (docker-compose.e2e.yml).
+#            Shard 1 also checks the pixel baselines (web/e2e/visual) in that image, when the project has them
+#   merged   pushes to main only: did the merged pull request already pass on exactly this code? Then nothing reruns
+# Nothing runs twice: e2e is not repeated inside `check`, a new push cancels the run it replaces, and a merge reruns
+# the checks only when main's code differs from what the pull request tested, or when `merged` cannot tell.
+# A direct push to main has no pull request behind it, so it always runs everything.
 # Shards split by test, not by file (fullyParallel in the chromium project). If one shard gets much slower than the
 # others, rebalance (more shards, or group specs by run time) rather than letting the slowest job set the pace.
 name: CI
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -17,11 +21,39 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  check:
+  # The one job allowed under a minute: it saves whole runs, and it does not run on pull requests.
+  merged:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.passed.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
+      - id: passed
+        run: ./scripts/ci-already-passed.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+
+  check:
+    needs: merged
+    # `merged` is skipped on pull requests and may fail: anything but a clear "skip" runs the checks.
+    if: ${{ !cancelled() && needs.merged.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks reads the commits
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -32,11 +64,19 @@ jobs:
       - run: FORCE=1 CHECK_SCOPE=full make check
         env:
           SKIP_E2E: '1'
+      # Also after a failed check, so one run reports both.
+      - name: Secret scan
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   e2e:
+    needs: merged
+    if: ${{ !cancelled() && needs.merged.outputs.skip != 'true' }}
     name: e2e (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -49,10 +89,21 @@ jobs:
         env:
           CI: '1'
           NPM_CACHE_DIR: /home/runner/.npm
+      # `down` first: the baselines need a fresh database, not the rows shard 1 left. Own output folders: Playwright
+      # empties its output folder at the start of a run, which would delete the traces of a failed functional run.
+      - name: Pixel baselines in the pinned image
+        if: ${{ !cancelled() && matrix.shard == 1 && hashFiles('web/e2e/visual/**') != '' }}
+        run: |
+          docker compose -f docker-compose.e2e.yml down
+          docker compose -f docker-compose.e2e.yml run --rm -e PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/visual \
+            e2e --project=visual --output=test-results/visual
+        env:
+          CI: '1'
+          NPM_CACHE_DIR: /home/runner/.npm
       - name: Hand files written by the container (root) back to the runner user
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" . "$HOME/.npm" 2>/dev/null || true
-      # Only on failure: the trace and report to debug it. Review screenshots are not uploaded.
+      # Only on failure: the traces, pixel diffs and report to debug it. Review screenshots are not uploaded.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -62,39 +113,3 @@ jobs:
             web/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
-
-  visual:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Pixel baselines in the pinned image
-        if: hashFiles('web/e2e/visual/**') != ''
-        run: docker compose -f docker-compose.e2e.yml run --rm e2e --project=visual
-        env:
-          CI: '1'
-          NPM_CACHE_DIR: /home/runner/.npm
-      - name: Hand files written by the container (root) back to the runner user
-        if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" . "$HOME/.npm" 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: visual-diffs
-          path: web/test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  secrets:
-    runs-on: ubuntu-latest
-    # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
