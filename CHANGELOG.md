@@ -1,5 +1,36 @@
 # Changelog (harness)
 
+## [0.21.0] — 2026-12-22
+A faster flow with no manual steps, and agents can take work as far as an open pull request. CI spent whole jobs on
+seconds of work, nothing checked `main` after a merge, broken code was found only after a push, and Dependabot ran
+weekly with one PR per major.
+### Added
+- `.githooks/pre-push`, turned on by `package.json` `"prepare": "git config core.hooksPath .githooks || true"`
+  (`/scaffold` writes it). Lets a push through at once when this exact code already passed in full; otherwise starts
+  Docker if it is off (up to 15 s, `PRE_PUSH_DOCKER_WAIT`) and runs `SKIP_E2E=1 make check`. Without Docker it runs the
+  checks that need no database, says so, and only those can stop the push.
+- Agents may push feature branches and open pull requests. Pushes to `main` are refused by the pre-push hook, whatever
+  form the command has; `.claude/hooks/guard-push.sh` blocks `--no-verify`, turning the hook off and `gh pr merge`.
+  Auto mode still pushes nothing. `harness/rules/ci.md` says what is enforced and what is only a written rule.
+- `harness/rules/ci.md`, and six checks in `scripts/rule-checks.sh`: `ci-full-checks`, `ci-main-skip`,
+  `ci-no-approval`, `ci-image-inputs`, `ci-macos-reason`, `pre-push-hook`.
+- `scripts/ci-already-passed.sh` and the `merged` job in `ci.yml`: CI now also runs on pushes to `main`, and skips its
+  checks when the merged pull request passed on exactly this code. When it cannot tell, they run.
+- `SKIP_DB=1 ./scripts/check.sh`: the checks that need no database. Never recorded as a pass.
+- `tests/ci-flow-test.sh`. FAILURE-DRILL row 24.
+### Changed
+- `ci.yml`: the secret scan is a step of `check`; pixel baselines are the last step of e2e shard 1, on a fresh database
+  and with their own output folder. `weekly.yml`: one job; every step runs even when an earlier one found something.
+- `dependabot.yml`: monthly, minor and patch updates grouped, majors grouped, no automatic rebases, no TypeScript
+  majors. Security updates still arrive at once. `/deps` splits the majors PR into one card per package.
+### Fixed
+- `scripts/check.sh`: a full pass with `SKIP_E2E=1` no longer counts as the base for selecting affected tests, nor clears
+  a failed full verify. A browser test broken before such a pass was never selected again.
+### Upgrading
+- Add the `prepare` script to `package.json` (`make check` fails until it is there) and run `npm install`. Copy
+  `ci.yml`, `weekly.yml` and `dependabot.yml` again from `harness/templates/github/`. Edited copies of `AGENTS.md`,
+  `scripts/check.sh` and `.claude/settings.json` are kept: merge them from `.harness/upgrade/0.21.0/`.
+
 ## [0.20.0] — 2026-12-11
 The harness checked its output with the same agent, on the same model, that wrote it: the builder wrote the code
 and the tests, the reviewer ran on the builder's model, and nothing covered running the app in production. Tests

@@ -153,7 +153,7 @@ BLOCKERS.md and not under Not delivered is a reporting failure.
 
 ## Never in auto mode
 
-- Push, open a PR, merge, deploy, or commit outside an `auto/*` branch. Create accounts or sign up, open tunnels,
+- Push (`.githooks/pre-push` refuses it in auto mode), open a PR, merge, deploy, or commit outside an `auto/*` branch. Create accounts or sign up, open tunnels,
   change DNS, buy or start paid plans, or spend money in any way. Prepare deploy config and docs; deploying is a human
   step listed in README.
 - Create or edit ground truth (`evals/ground-truth/`), or mark a `manual-pending` row `delivered`. The human reviews the branch and merges it.

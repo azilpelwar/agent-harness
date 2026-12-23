@@ -41,6 +41,9 @@ check "manifest lists every template file" '[ "$(grep -c "^[0-9a-f]\{64\}	" "$ap
 check "every file copied" '[ "$(cd "$app" && find . -path ./.git -prune -o -path ./harness/manifest.tsv -prune -o -type f -print | wc -l | tr -d " ")" -eq "$n_template" ]'
 check "git repo initialized" '[ -d "$app/.git" ]'
 check "scripts executable" '[ -x "$app/scripts/check.sh" ] && [ -x "$app/.claude/hooks/stop-check.sh" ]'
+check "push hooks executable" '[ -x "$app/.githooks/pre-push" ] && [ -x "$app/.claude/hooks/guard-push.sh" ] && [ -x "$app/scripts/ci-already-passed.sh" ]'
+check "push guard registered in settings.json" 'node -e "const h=require(process.argv[1]).hooks.PreToolUse; process.exit(h.some(x=>x.matcher===\"Bash\"&&x.hooks[0].command.includes(\"guard-push.sh\"))?0:1)" "$app/.claude/settings.json"'
+check "ci.md listed in AGENTS.md" 'has "$app/AGENTS.md" "harness/rules/ci.md"'
 check "summary counts all new" 'has "$tmp/out" "new $n_template ·"'
 
 echo "2. Re-run is a no-op; dry run writes nothing"

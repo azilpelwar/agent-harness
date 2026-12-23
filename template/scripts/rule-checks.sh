@@ -44,6 +44,12 @@ deps-recorded          versions.md / 00-core.md: every direct dependency is in t
 llm-sdk-in-adapter     llm.md: only src/llm/ (and src/metering/) import a model or paid-vendor SDK
 models-allowed         models.md: subagent models are families in MODEL_TIERS (or inherit)
 media-fixtures-small   media.md: committed media fixtures are tiny (≤ 512 KB each)
+ci-full-checks         ci.md: CI on a pull request runs make check in full scope, and the browser tests when web/ exists
+ci-main-skip           ci.md: a workflow that runs on pull requests and on main skips main when the code already passed
+ci-no-approval         ci.md: no workflow step waits for a person (known approval actions)
+ci-image-inputs        ci.md: images build only when their inputs change
+ci-macos-reason        ci.md: no macOS runner without a reason
+pre-push-hook          ci.md: package.json "prepare" turns .githooks/pre-push on, and cannot break an image build
 cr-in-changelog        docs.md (release only): every CR-n in docs/PLAN.md has a CHANGELOG.md entry"
 if [ "${1:-}" = "--list" ]; then printf '%s\n' "$LIST"; exit 0; fi
 
@@ -136,6 +142,45 @@ report models-allowed "models outside MODEL_TIERS ($MODEL_TIERS)" $(printf '%b' 
 # media-fixtures-small
 [ -d test/fixtures/media ] && report media-fixtures-small "media fixtures over 512 KB (keep a few KB; generate large ones in the test)" \
   $(find test/fixtures/media -type f -size +512k 2>/dev/null)
+# ci-*: the project's GitHub workflows, comment lines and `# rule-ok: <check>` lines left out.
+wf() { sed -E 's/^[[:space:]]*#.*//' "$1"; }                       # keeps line numbers
+# `grep >/dev/null`, not `grep -q`: with pipefail, -q can end sed early and turn a match into a failure.
+wf_hits() { wf "$1" | grep -nE -- "$2" | grep -v 'rule-ok:' | sed "s|^|$1:|"; }
+wf_on() { wf "$1" | grep -E "^  $2:[[:space:]]*(\{.*|\[.*|#.*)?$|^on:.*[^a-z_]$2([^a-z_]|$)" >/dev/null; }
+pr_runs=""; no_skip=""; images=""; macos=""; approvals=""; has_pr=0
+for f in .github/workflows/*.yml .github/workflows/*.yaml; do [ -f "$f" ] || continue
+  macos="$macos
+$(wf_hits "$f" '(runs-on|os):.*macos|^[[:space:]]*- *macos')"
+  approvals="$approvals
+$(wf_hits "$f" 'uses:.*(manual-approval|wait-for-approval|approval-action)')"
+  if wf_on "$f" pull_request; then has_pr=1; pr_runs="$pr_runs
+$(wf "$f")"
+    if wf_on "$f" push && ! wf "$f" | grep -E '^    tags:|ci-already-passed\.sh|rule-ok: ci-main-skip' >/dev/null; then no_skip="$no_skip
+$f"; fi
+  fi
+  if { wf_on "$f" pull_request || wf_on "$f" push; } && ! wf "$f" | grep -E '^    paths:|paths-filter|changed-files' >/dev/null; then images="$images
+$(wf_hits "$f" 'docker (buildx |image )?build([[:space:]]|$)|docker compose .*(build|--build)|docker/(build-push|bake)-action')"; fi
+done
+if [ $has_pr = 1 ]; then
+  bad=""
+  printf '%s\n' "$pr_runs" | grep -E 'CHECK_SCOPE=full.*make check|CHECK_SCOPE: *.?full' >/dev/null || bad="no pull_request workflow runs: CHECK_SCOPE=full make check"
+  if [ -f web/package.json ]; then printf '%s\n' "$pr_runs" | grep -E 'docker-compose\.e2e\.yml|make e2e|playwright test' >/dev/null || bad="$bad
+web/ exists, but no pull_request workflow runs the browser tests"; fi
+  report ci-full-checks "a pull request must run everything (harness/templates/github/workflows/ci.yml):" $bad
+fi
+report ci-main-skip "runs again on main after every merge: use the 'merged' job of harness/templates/github/workflows/ci.yml" $no_skip
+report ci-no-approval "a step that waits for a person: move it to a workflow the human starts" $approvals
+report ci-image-inputs "image built on every push: add 'paths:' with the image's inputs, or '# rule-ok: ci-image-inputs <why>' on the line" $images
+report ci-macos-reason "macOS runner: use ubuntu-latest, or say why with '# rule-ok: ci-macos-reason <why>' on the line" $macos
+# pre-push-hook
+if [ -f .githooks/pre-push ] && [ -f package.json ]; then
+  want='"prepare": "git config core.hooksPath .githooks || true"'
+  prep="$(node -e 'process.stdout.write(String((require("./package.json").scripts||{}).prepare||""))' 2>/dev/null)"; bad=""
+  case "$prep" in *"core.hooksPath .githooks || true"*) ;; *) bad="package.json scripts need $want (without '|| true' npm ci fails in an image that has no git)" ;; esac
+  [ -x .githooks/pre-push ] || bad="$bad
+.githooks/pre-push is not executable, so git ignores it: chmod +x .githooks/pre-push"
+  report pre-push-hook "the pre-push hook is not active for everyone:" $bad
+fi
 # cr-in-changelog (release only)
 if [ $release = 1 ] && [ -f docs/PLAN.md ]; then
   missing=""; for c in $(grep -oE '\bCR-[0-9]+\b' docs/PLAN.md | sort -u); do grep -qE "\b$c\b" CHANGELOG.md 2>/dev/null || missing="$missing

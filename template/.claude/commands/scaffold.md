@@ -52,7 +52,7 @@ Write all code now; do not copy from elsewhere (except the design-system files f
 
 ## Create
 1. `package.json` (type: module) with scripts: `dev`, `build` (tsc), `start` (node dist/server.js),
-   `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), `format` (prettier --write .), `format:check`
+   `test` (vitest run), `prepare` (the pre-push hook, step 11b), `lint`, `typecheck` (tsc --noEmit), `format` (prettier --write .), `format:check`
    (prettier --check .; `make check` and the Stop hook run it). Install the stack from AGENTS.md.
 2. `tsconfig.json` (strict, NodeNext, outDir dist), ESLint flat config (ignores `web/` and `harness/`, which are
    not part of the API build), Prettier config plus a `.prettierignore` (dist, coverage, `.harness/`, `harness/`,
@@ -98,7 +98,11 @@ Write all code now; do not copy from elsewhere (except the design-system files f
     Versions row says; a package missing from the table gets a row first (`harness/rules/versions.md`).
 11b. CI: copy `harness/templates/github/workflows/ci.yml` and `weekly.yml` to `.github/workflows/`, and
     `harness/templates/github/dependabot.yml` to `.github/dependabot.yml` (drop its `/web` entry if there is no UI).
-    No UI: delete the `e2e` and `visual` jobs from `ci.yml` (they need `docker-compose.e2e.yml`).
+    No UI: delete the `e2e` job from `ci.yml` (it needs `docker-compose.e2e.yml`). The default branch is not `main`:
+    put its name in `ci.yml` under `push: branches:`. Changing a workflow later: `harness/rules/ci.md`.
+    Pre-push hook: `.githooks/pre-push` is already installed with the harness; the root `package.json` turns it on with
+    `"prepare": "git config core.hooksPath .githooks || true"`. Keep `|| true`: `npm ci` in the Docker image also runs
+    `prepare`, and that image has no git. Run `npm install` once and check `git config core.hooksPath`.
     Deploy workflows are project-specific: write them only if SPEC.md asks for deployment, and make each one skip
     with a message when its secrets are not set, so a fresh fork stays green.
 11c. `CAP_API=yes` and `CAP_DB=postgres`: `load/verify.sql` with only its header comment (one `\echo == <name>`

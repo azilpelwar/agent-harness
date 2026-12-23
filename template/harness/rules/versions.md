@@ -1,7 +1,7 @@
 # Versions — pick current, verify, record
 
 Version numbers you remember are out of date. A build that starts on an old major carries an upgrade debt from day
-one (and Dependabot opens PRs for it within a week). Pick versions once, at plan time, from a live lookup.
+one (and Dependabot opens a PR for it within a month). Pick versions once, at plan time, from a live lookup.
 
 ## When
 - `/spec-to-plan` picks every version and writes the **Versions** table in `docs/PLAN.md`.

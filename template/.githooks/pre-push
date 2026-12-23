@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Git pre-push hook (harness/rules/ci.md). `npm install` turns it on: package.json "prepare" sets core.hooksPath.
+#   1. An agent never pushes to main (or the remote's default branch), in any form git accepts, and pushes nothing in
+#      auto mode. Git hands this hook the real target of every ref, so `HEAD:main` or a plain push on main count too.
+#   2. The push waits for `SKIP_E2E=1 make check`, unless this exact code already passed in full. Docker is started when
+#      it is off (PRE_PUSH_DOCKER_WAIT, default 15 seconds). Without Docker, only the checks that need no database run,
+#      and only those can stop the push; CI runs the rest.
+# It never asks anything. A person can skip it with `git push --no-verify`. Bash 3.2 compatible.
+set -uo pipefail
+remote="${1:-origin}"
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# Git sets GIT_DIR and friends for hooks; they would mislead every git command the checks run.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+# --- 1. who may push where ---
+agent=""
+for v in CLAUDECODE CODEX_THREAD_ID CODEX_SANDBOX CODEX_SANDBOX_NETWORK_DISABLED CODEX_CI CURSOR_AGENT CURSOR_SANDBOX \
+  GEMINI_CLI COPILOT_AGENT COPILOT_AGENT_SESSION_ID COPILOT_CLI OPENCODE AI_AGENT; do
+  [ -n "${!v:-}" ] && { agent="$v"; break; }
+done
+default="$(git symbolic-ref -q --short "refs/remotes/$remote/HEAD" 2>/dev/null)"; default="${default#"$remote"/}"
+pushed=""
+while read -r _ local_sha remote_ref _; do
+  [ -n "${remote_ref:-}" ] || continue
+  if [ -n "$agent" ]; then
+    branch="${remote_ref#refs/heads/}"
+    if [ "$branch" = main ] || [ "$branch" = master ] || [ "$branch" = "$default" ]; then
+      echo "❌ pre-push: agents never push to $branch (agent detected by $agent). Push a feature branch and open a pull request; the human merges." >&2
+      exit 1
+    fi
+    if [ "$(cat .harness/mode 2>/dev/null)" = auto ]; then
+      echo "❌ pre-push: auto mode never pushes (harness/rules/auto-mode.md). The human pushes the branch after review." >&2
+      exit 1
+    fi
+  fi
+  case "$local_sha" in *[!0]*) pushed="$pushed $local_sha" ;; esac   # all zeros: deleting a remote branch
+done
+[ -n "$pushed" ] || exit 0
+[ -f package.json ] || exit 0   # before /scaffold
+
+# --- 2. checks ---
+exact=1   # the pushed commits are the working tree the checks see
+[ -z "$(git status --porcelain)" ] || exact=0
+for c in $pushed; do [ "$(git rev-parse "$c^{tree}" 2>/dev/null)" = "$(git rev-parse 'HEAD^{tree}')" ] || exact=0; done
+if [ $exact = 1 ] && [ -f .harness/check-pass ]; then
+  last="$(head -1 .harness/check-pass)"
+  for skip in 0 1; do
+    if [ "$(SKIP_E2E=$skip ./scripts/fingerprint.sh)" = "$last" ]; then
+      echo "✅ pre-push: this exact code already passed the full checks$([ $skip = 1 ] && echo ' (without browser tests)')"; exit 0
+    fi
+  done
+fi
+[ $exact = 1 ] || echo "⚠️  pre-push: what you push differs from your working tree. The checks below cover the working tree; CI checks the pushed code."
+
+# `docker info` can hang while Docker starts, so give each try 3 seconds.
+docker_up() {
+  docker info >/dev/null 2>&1 </dev/null &
+  local pid=$! i=0
+  while kill -0 $pid 2>/dev/null; do
+    i=$((i + 1)); [ $i -le 30 ] || { kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 1; }
+    sleep 0.1
+  done
+  wait $pid
+}
+start_docker() { # never asks for a password
+  if [ "$(uname -s)" = Darwin ]; then open -ga Docker || open -ga OrbStack
+  else
+    systemctl --user --no-block start docker-desktop || systemctl --user --no-block start docker \
+      || systemctl --no-ask-password --no-block start docker
+  fi >/dev/null 2>&1 </dev/null
+}
+database_ready() {
+  command -v docker >/dev/null 2>&1 || return 1
+  if ! docker_up; then
+    start_docker || return 1
+    local wait="${PRE_PUSH_DOCKER_WAIT:-15}"
+    echo "▶ pre-push: Docker is off, starting it (up to ${wait}s)"
+    local end=$((SECONDS + wait))
+    until docker_up; do [ $SECONDS -lt $end ] || return 1; sleep 1; done
+  fi
+  make db >/dev/null 2>&1 </dev/null
+}
+
+cap_db="$(. ./scripts/harness-env.sh >/dev/null 2>&1; echo "$CAP_DB")"
+if [ "$cap_db" = none ] || database_ready; then
+  SKIP_E2E=1 make check </dev/null; rc=$?
+else
+  echo "⚠️  pre-push: Docker or the database did not start. Running only the checks that need no database; CI runs the rest."
+  SKIP_DB=1 SKIP_E2E=1 ./scripts/check.sh </dev/null; rc=$?
+fi
+[ $rc -eq 0 ] || echo "❌ pre-push: checks failed, nothing was pushed." >&2
+exit $rc

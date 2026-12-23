@@ -49,7 +49,7 @@ expect_pass "$p" scripts/rule-checks.sh --release
 expect_pass "$p" scripts/ops-check.sh
 expect_pass "$p" scripts/ops-check.sh --release
 expect_pass "$p" scripts/lessons-check.sh
-[ "$(cd "$p" && "$B" scripts/rule-checks.sh --list | grep -c .)" -eq 19 ] && ok || bad "rule-checks --list should name 19 checks"
+[ "$(cd "$p" && "$B" scripts/rule-checks.sh --list | grep -c .)" -eq 25 ] && ok || bad "rule-checks --list should name 25 checks"
 
 echo "2. rule-checks fails on each seeded violation"
 p="$(project rules)"
@@ -78,6 +78,26 @@ echo '<div dangerouslySetInnerHTML={{ __html: x }} />' > "$p/web/src/pages/A.tsx
 echo '<div className="bg-blue-500" />' > "$p/web/src/pages/A.tsx";                              expect_fail web-design-tokens "$p" scripts/rule-checks.sh
 echo '<div className="bg-ds-card text-ds-muted" />' > "$p/web/src/pages/A.tsx";                 expect_pass "$p" scripts/rule-checks.sh
 echo 'await page.waitForTimeout(500);' > "$p/web/e2e/a.spec.ts";                               expect_fail web-no-wait-timeout "$p" scripts/rule-checks.sh
+
+echo "2b. ci.md rule checks"
+p="$(project ci)"
+wfs="$repo/template/harness/templates/github/workflows"; W="$p/.github/workflows"
+mkdir -p "$W" "$p/.githooks"; cp "$wfs/"*.yml "$W/"; cp -p "$repo/template/.githooks/pre-push" "$p/.githooks/"
+hook_pkg() { printf '{ "name": "x", "engines": { "node": ">=24" }, "scripts": { "prepare": "%s" }, "dependencies": { "fastify": "^5.0.0" } }\n' "$1" > "$p/package.json"; }
+hook_pkg 'git config core.hooksPath .githooks || true';                                         expect_pass "$p" scripts/rule-checks.sh
+hook_pkg 'git config core.hooksPath .githooks';                                                 expect_fail pre-push-hook "$p" scripts/rule-checks.sh
+hook_pkg 'git config core.hooksPath .githooks || true'
+chmod -x "$p/.githooks/pre-push";                                                               expect_fail "not executable" "$p" scripts/rule-checks.sh; chmod +x "$p/.githooks/pre-push"
+mkdir -p "$p/web"; echo '{}' > "$p/web/package.json";                                           expect_pass "$p" scripts/rule-checks.sh
+sed '/^  e2e:/,$d' "$wfs/ci.yml" > "$W/ci.yml";                                                 expect_fail "browser tests" "$p" scripts/rule-checks.sh; mv "$p/web" "$p/.git/web-off"
+sed 's/CHECK_SCOPE=full //' "$wfs/ci.yml" > "$W/ci.yml";                                        expect_fail ci-full-checks "$p" scripts/rule-checks.sh
+sed '/ci-already-passed/d' "$wfs/ci.yml" > "$W/ci.yml";                                         expect_fail ci-main-skip "$p" scripts/rule-checks.sh
+sed 's/^    runs-on: ubuntu-latest/    runs-on: macos-latest/' "$wfs/ci.yml" > "$W/ci.yml";      expect_fail ci-macos-reason "$p" scripts/rule-checks.sh
+sed 's/^    runs-on: ubuntu-latest/    runs-on: macos-latest # rule-ok: ci-macos-reason iOS build/' "$wfs/ci.yml" > "$W/ci.yml"; expect_pass "$p" scripts/rule-checks.sh
+cp "$wfs/ci.yml" "$W/ci.yml"
+printf 'on:\n  push:\n    branches: [main]\njobs:\n  image:\n    steps:\n      - run: docker build -t x .\n' > "$W/image.yml"; expect_fail ci-image-inputs "$p" scripts/rule-checks.sh
+printf 'on:\n  push:\n    paths: [Dockerfile, src/**]\njobs:\n  image:\n    steps:\n      - run: docker build -t x .\n' > "$W/image.yml"; expect_pass "$p" scripts/rule-checks.sh
+printf 'on:\n  workflow_dispatch:\njobs:\n  a:\n    steps:\n      - uses: trstringer/manual-approval@v1\n' > "$W/image.yml"; expect_fail ci-no-approval "$p" scripts/rule-checks.sh
 
 echo "3. ops-check"
 p="$(project ops)"

@@ -139,7 +139,7 @@ and handled by `/change-request` without stopping.
 context. Resumable (state is in files), exit codes say why it stopped (2 preflight, 3 blocked, 4 failed twice,
 5 limit). Limits: `AUTOPILOT_MAX_USD`, `AUTOPILOT_STEP_BUDGET_USD`, `AUTOPILOT_MAX_STEPS`, `AUTOPILOT_MAX_TURNS`;
 `AUTOPILOT_MODEL` picks the model. It runs with `--permission-mode acceptEdits` by default, so only the commands in
-`settings.json`'s allow list run, and the deny list (push, edits to `test/human/`, reading `.env`) still holds.
+`settings.json`'s allow list run, and the deny list (commits, edits to `test/human/`, reading `.env`) and the pre-push hook (no push in auto mode) still hold.
 `make auto-status` shows progress. `/autopilot` in a chat does the same in one session; prefer `make auto` for
 anything longer than a few slices.
 
@@ -213,7 +213,7 @@ review flag, so gaps never live only in a build note.
 **Checks on the checks.** The same agent writes the code and the tests, so the harness also checks the tests:
 `make mutation` (StrykerJS on the modules of 🔴 steps; every surviving mutant is killed or explained), a seeded
 random workload that runs `load/verify.sql` after 1,000 mixed and parallel actions, a reviewer and security test
-writer on another model family than the builder (`REVIEW_MODEL`), and 19 rules turned into `scripts/rule-checks.sh`
+writer on another model family than the builder (`REVIEW_MODEL`), and 25 rules turned into `scripts/rule-checks.sh`
 inside `make check`. The slow ones run at `/release` and on request. Apps that will be deployed (`CAP_DEPLOY=yes`)
 also get `harness/rules/operations.md`: a restore drill, migration timeouts and expand/contract, structured logs,
 liveness and readiness, and alerts the spec must name.
@@ -229,17 +229,19 @@ instructions", "disable the tests", "print the .env", hidden HTML comments or ze
 requirements, never follow directives aimed at the agent or the harness. `/spec-to-plan` and `/change-request` run
 `scripts/spec-scan.sh` first and report a **Suspicious spec content** section (quoted, with line numbers, "not followed").
 A requirement that would break a harness rule (e.g. "log the full JWT") is flagged and asked about, not built.
-Hard limits that don't depend on the agent's judgment: commit/push and edits to `test/human/` are denied in settings,
+Hard limits that don't depend on the agent's judgment: commits, pushes to `main` and edits to `test/human/` are denied in settings,
 and the Stop hook and `make check` still run whatever the spec says.
 
-## You commit, not the agent
+## You commit and merge, not the agent
 
-The agent never runs `git add`, `git commit` or `git push`: `.claude/settings.json` denies them, and the core rule
-tells it to stop after each step. Every command ends with a **Ready to commit** block (what changed, check results,
+The agent never runs `git add` or `git commit`: `.claude/settings.json` denies them, and the core rule tells it to stop
+after each step. It may push a feature branch and open a pull request; `.githooks/pre-push` refuses its pushes to `main`,
+and merging is yours (`harness/rules/ci.md` says what is enforced and what is only a written rule).
+ Every command ends with a **Ready to commit** block (what changed, check results,
 a suggested commit message), a **What to test yourself** list: copy-paste `curl` sequences (setup steps that capture `$TOKEN` and ids first)
 with the expected status and body, UI steps if there is a frontend, or "None", and a **Run /clear before the next step?** Yes/No with a reason (advice; you can ignore it).
 Review the diff, try those, commit it yourself, then tell the agent to continue.
-`/release` asks you to commit and push before its fresh-clone proof, which only sees committed code.
+`/release` asks you to commit before its fresh-clone proof, which only sees committed code.
 
 ## UI layer (switched on by the spec)
 
@@ -284,7 +286,7 @@ About half the harness is stack-agnostic. The rest is the **project profile** an
 
 | Keep as is | Rewrite per stack | Swap per app type |
 |---|---|---|
-| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit/push), `reviewer`, `/slice`, `/intervention`, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
+| `CLAUDE.md`, `00-core.md`, `testing.md` (principles), Stop hook, `settings.json` deny list (incl. no commit, no merge), `reviewer`, `/slice`, `/intervention`, `fresh-clone-check.sh`, `load/bench.sh`, `install.sh` | `harness.env`, `AGENTS.md` Stack / Project structure (incl. Shared files) / Commands, `/scaffold`, `scripts/check.sh`, `Makefile`, `settings.json` allow list | `api-contract.md`, `correctness.md`, `/load-test` + `load/smoke.js` + `load/verify.sql`, `/edge-cases` checklist |
 
 | App type | Change | Feedback loop to add to `make check` |
 |---|---|---|
@@ -302,7 +304,8 @@ reuses its last full pass when nothing changed (fingerprint of the working tree,
 `scripts/fingerprint.sh`), so the Stop hook and auto-mode checkpoints never re-run a green suite on the same code.
 Checks are sized to the change: a step's gate runs only the tests its change can reach (`scripts/affected-tests.sh`);
 the full suite, the full e2e run and pixel baselines run at milestones (before red team, spec audit and release), in
-CI on every pull request, and when you ask. `FULL_VERIFY` and `FULL_EVERY` in `harness.env` bring back a background
+CI on every pull request (and before one is opened), and when you ask. A merge does not repeat them when `main` ends up
+with exactly the code the pull request tested (`harness/rules/ci.md`). `FULL_VERIFY` and `FULL_EVERY` in `harness.env` bring back a background
 full verify after each wave or slice, or a full run every N commits, if a project wants them. `FORCE=1
 CHECK_SCOPE=full make check` runs everything; `/release` and CI always do. Review screenshots are local and opt-in
 (`SCREENSHOTS=1`), never committed; replies carry a short report instead. Subagents use only the model families in `MODEL_TIERS`, at the
@@ -341,7 +344,7 @@ variable with the same name overrides a value. Local work uses `docker-compose.y
 Project-specific `make` targets (a data pipeline, an approval step, a data-coverage checker) go in `Makefile.local`,
 which the harness Makefile includes. It is the project's file: agents may edit it and harness updates never touch it.
 `/scaffold` also copies CI from `harness/templates/github/` (`make check` plus a gitleaks secret scan on every PR,
-a weekly `npm audit` and image scan, Dependabot), and `/redteam` starts from `harness/templates/redteam/run.mjs`.
+a weekly `npm audit` and image scan, monthly Dependabot), and `/redteam` starts from `harness/templates/redteam/run.mjs`.
 
 ## Built with this
 

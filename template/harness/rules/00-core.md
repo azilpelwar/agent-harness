@@ -23,8 +23,11 @@ alwaysApply: true
   - `🟢 GLANCE AND APPROVE:` then one line on why it is low risk.
   Each command states its default level. Raise it when the step touched auth, money/stock/seats/holds, concurrency,
   expiry, migrations, or anything you had to interpret from the spec. Never lower a 🔴.
-- **Never run `git commit`, `git push` or `git add`.** The human reviews and commits every step themselves.
-  When a step is finished and `make check` is green, end your reply with this block and wait:
+- **Never run `git commit` or `git add`.** The human reviews and commits every step themselves.
+- **Never push to `main`, and never merge.** You may push a feature branch and open a pull request for work the human
+  has committed (`harness/rules/ci.md`: full checks first, one full CI run per pull request). Merging is the human's
+  step. `.githooks/pre-push` refuses an agent's push to `main` in any form; never go around it.
+- When a step is finished and `make check` is green, end your reply with this block and wait:
 
   ```
   ✅ Ready to commit

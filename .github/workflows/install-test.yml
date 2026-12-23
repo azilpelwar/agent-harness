@@ -28,3 +28,6 @@ jobs:
       - run: ${{ matrix.bash }} ./tests/self-check-test.sh
         env:
           TEST_BASH: ${{ matrix.bash }}
+      - run: ${{ matrix.bash }} ./tests/ci-flow-test.sh
+        env:
+          TEST_BASH: ${{ matrix.bash }}

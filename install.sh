@@ -120,7 +120,7 @@ put() {
   [ $dry -eq 1 ] && return 0
   if ! err="$(mkdir -p "$(dirname "$2")" 2>&1)"; then fail "$2" "$err"; return 1; fi
   if ! err="$(cp -p "$1" "$2" 2>&1)"; then fail "$2" "$err"; return 1; fi
-  case "$2" in *.sh) chmod +x "$2" 2>/dev/null || true ;; esac
+  case "$2" in *.sh|*/.githooks/*) chmod +x "$2" 2>/dev/null || true ;; esac
   return 0
 }
 stash_upstream() { # stash_upstream <src> <rel>: keep the new upstream copy beside the kept file for a manual merge
